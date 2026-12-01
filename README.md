@@ -10,9 +10,9 @@
 - **TOS & ทำลายตัวเอง** — ต้องติ๊กยอมรับ TOS + พิมพ์ `DELETE` + กดค้าง 2 วินาที แล้วโปรแกรมจะลบ exe, โฟลเดอร์ข้อมูล/แคช WebView2, คีย์ Registry, Prefetch, MuiCache, Compatibility Assistant, Recent และบรรทัดใน PowerShell history ที่มีคำว่า RifleXEssentials (ไม่ลบโปรแกรมที่ติดตั้งไปแล้ว)
 
 ## เปิดผ่าน PowerShell
-แก้ `YOUR_GITHUB_USER` ใน `launch.ps1` แล้วออก release (push tag `v1.0.0`) จากนั้นผู้ใช้รัน:
+แก้ `thetestfablab-creator` ใน `launch.ps1` แล้วออก release (push tag `v1.0.0`) จากนั้นผู้ใช้รัน:
 ```powershell
-irm https://github.com/YOUR_GITHUB_USER/RifleXEssentials/releases/latest/download/launch.ps1 | iex
+irm https://github.com/thetestfablab-creator/RifleXEssentials/releases/latest/download/launch.ps1 | iex
 ```
 หรือดับเบิลคลิก `RifleXEssentials.exe` ได้เลย (Windows จะขอสิทธิ์ผู้ดูแลระบบ)
 

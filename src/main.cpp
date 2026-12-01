@@ -20,10 +20,12 @@
 #include <comdef.h>
 #include <wrl.h>
 #include <WebView2.h>
+#include <winhttp.h>
 
 #include <algorithm>
 #include <atomic>
 #include <cwctype>
+#include <functional>
 #include <map>
 #include <memory>
 #include <set>
@@ -35,6 +37,7 @@
 #include "resource.h"
 
 #pragma comment(lib, "wbemuuid.lib")
+#pragma comment(lib, "winhttp.lib")
 #pragma comment(lib, "dwmapi.lib")
 #pragma comment(lib, "shlwapi.lib")
 #pragma comment(lib, "ole32.lib")
@@ -52,6 +55,10 @@ static const wchar_t* kRegKey     = L"Software\\RifleXEssentials";
 static const wchar_t* kDataFolder = L"RifleXEssentials";
 static const UINT     WM_APP_POST = WM_APP + 1;
 static const UINT     WM_APP_DESTRUCT = WM_APP + 2;
+static const UINT     WM_APP_UPDATE_RESTART = WM_APP + 3;
+// Where auto-update checks GitHub Releases for a newer RifleXEssentials.exe
+static const wchar_t* kUpdateOwner = L"thetestfablab-creator";
+static const wchar_t* kUpdateRepo  = L"RifleXEssentials";
 
 static HWND                            g_hwnd = nullptr;
 static ComPtr<ICoreWebView2Controller> g_ctrl;
@@ -184,6 +191,202 @@ static RunResult RunHidden(const std::wstring& cmdline, UINT outCp = CP_OEMCP) {
 static RunResult RunPowerShell(const std::wstring& script) {
     std::wstring full = L"$ProgressPreference='SilentlyContinue';[Console]::OutputEncoding=[Text.Encoding]::UTF8;" + script;
     return RunHidden(L"powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -EncodedCommand " + Base64Utf16(full), CP_UTF8);
+}
+
+// ───────────────────────────── auto-update (WinHTTP) ─────────────────────────────
+static bool ParseUrl(const std::wstring& url, std::wstring& host, std::wstring& path) {
+    size_t p = url.find(L"://");
+    if (p == std::wstring::npos) return false;
+    size_t s = p + 3;
+    size_t slash = url.find(L'/', s);
+    if (slash == std::wstring::npos) { host = url.substr(s); path = L"/"; }
+    else { host = url.substr(s, slash - s); path = url.substr(slash); }
+    return !host.empty();
+}
+
+static std::wstring HttpGetText(const std::wstring& host, const std::wstring& path, bool& ok) {
+    ok = false;
+    std::wstring out;
+    HINTERNET hSession = WinHttpOpen(L"RifleXEssentials-Updater/1.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    if (!hSession) return out;
+    WinHttpSetTimeouts(hSession, 8000, 8000, 15000, 15000);
+    HINTERNET hConnect = WinHttpConnect(hSession, host.c_str(), INTERNET_DEFAULT_HTTPS_PORT, 0);
+    HINTERNET hRequest = hConnect ? WinHttpOpenRequest(hConnect, L"GET", path.c_str(), nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE) : nullptr;
+    if (hRequest) {
+        WinHttpAddRequestHeaders(hRequest, L"Accept: application/vnd.github+json\r\n", (DWORD)-1, WINHTTP_ADDREQ_FLAG_ADD);
+        BOOL res = WinHttpSendRequest(hRequest, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0);
+        if (res) res = WinHttpReceiveResponse(hRequest, nullptr);
+        if (res) {
+            DWORD status = 0, sz = sizeof(status);
+            WinHttpQueryHeaders(hRequest, WINHTTP_QUERY_FLAG_NUMBER | WINHTTP_QUERY_STATUS_CODE, WINHTTP_HEADER_NAME_BY_INDEX, &status, &sz, WINHTTP_NO_HEADER_INDEX);
+            if (status == 200) {
+                std::string body;
+                for (;;) {
+                    DWORD avail = 0;
+                    if (!WinHttpQueryDataAvailable(hRequest, &avail) || avail == 0) break;
+                    std::vector<char> buf(avail);
+                    DWORD read = 0;
+                    if (!WinHttpReadData(hRequest, buf.data(), avail, &read)) break;
+                    body.append(buf.data(), read);
+                }
+                out = FromBytes(body, CP_UTF8);
+                ok = true;
+            }
+        }
+    }
+    if (hRequest) WinHttpCloseHandle(hRequest);
+    if (hConnect) WinHttpCloseHandle(hConnect);
+    WinHttpCloseHandle(hSession);
+    return out;
+}
+
+static bool DownloadFile(const std::wstring& url, const std::wstring& dest, const std::function<void(long long, long long)>& onProgress) {
+    std::wstring host, path;
+    if (!ParseUrl(url, host, path)) return false;
+    bool ok = false;
+    HINTERNET hSession = WinHttpOpen(L"RifleXEssentials-Updater/1.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+    if (!hSession) return false;
+    WinHttpSetTimeouts(hSession, 8000, 8000, 15000, 30000);
+    HINTERNET hConnect = WinHttpConnect(hSession, host.c_str(), INTERNET_DEFAULT_HTTPS_PORT, 0);
+    HINTERNET hRequest = hConnect ? WinHttpOpenRequest(hConnect, L"GET", path.c_str(), nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE) : nullptr;
+    if (hRequest) {
+        BOOL res = WinHttpSendRequest(hRequest, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0);
+        if (res) res = WinHttpReceiveResponse(hRequest, nullptr);
+        if (res) {
+            DWORD status = 0, sz = sizeof(status);
+            WinHttpQueryHeaders(hRequest, WINHTTP_QUERY_FLAG_NUMBER | WINHTTP_QUERY_STATUS_CODE, WINHTTP_HEADER_NAME_BY_INDEX, &status, &sz, WINHTTP_NO_HEADER_INDEX);
+            if (status == 200) {
+                DWORD lenDw = 0, lsz = sizeof(lenDw);
+                long long total = WinHttpQueryHeaders(hRequest, WINHTTP_QUERY_FLAG_NUMBER | WINHTTP_QUERY_CONTENT_LENGTH, WINHTTP_HEADER_NAME_BY_INDEX, &lenDw, &lsz, WINHTTP_NO_HEADER_INDEX) ? (long long)lenDw : 0;
+                HANDLE f = CreateFileW(dest.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+                if (f != INVALID_HANDLE_VALUE) {
+                    long long got = 0;
+                    for (;;) {
+                        DWORD avail = 0;
+                        if (!WinHttpQueryDataAvailable(hRequest, &avail) || avail == 0) break;
+                        std::vector<char> buf(avail);
+                        DWORD read = 0;
+                        if (!WinHttpReadData(hRequest, buf.data(), avail, &read) || read == 0) break;
+                        DWORD written = 0;
+                        WriteFile(f, buf.data(), read, &written, nullptr);
+                        got += read;
+                        if (onProgress) onProgress(got, total);
+                    }
+                    CloseHandle(f);
+                    ok = total == 0 || got == total;
+                }
+            }
+        }
+    }
+    if (hRequest) WinHttpCloseHandle(hRequest);
+    if (hConnect) WinHttpCloseHandle(hConnect);
+    WinHttpCloseHandle(hSession);
+    return ok;
+}
+
+static std::wstring JsonStr(const std::wstring& json, const std::wstring& key) {
+    std::wstring pat = L"\"" + key + L"\":\"";
+    size_t p = json.find(pat);
+    if (p == std::wstring::npos) return L"";
+    p += pat.size();
+    size_t e = p;
+    while (e < json.size() && !(json[e] == L'"' && json[e - 1] != L'\\')) ++e;
+    if (e >= json.size()) return L"";
+    std::wstring raw = json.substr(p, e - p), out; out.reserve(raw.size());
+    for (size_t i = 0; i < raw.size(); ++i) { if (raw[i] == L'\\' && i + 1 < raw.size()) out += raw[++i]; else out += raw[i]; }
+    return out;
+}
+
+static std::wstring FindExeDownloadUrl(const std::wstring& json) {
+    size_t pos = 0;
+    const std::wstring key = L"\"browser_download_url\":\"";
+    for (;;) {
+        size_t p = json.find(key, pos);
+        if (p == std::wstring::npos) return L"";
+        p += key.size();
+        size_t e = json.find(L'"', p);
+        if (e == std::wstring::npos) return L"";
+        std::wstring url = json.substr(p, e - p);
+        std::wstring low = Lower(url);
+        if (low.size() >= 4 && low.compare(low.size() - 4, 4, L".exe") == 0) return url;
+        pos = e + 1;
+    }
+}
+
+static std::vector<int> ParseVer(std::wstring v) {
+    if (!v.empty() && (v[0] == L'v' || v[0] == L'V')) v.erase(0, 1);
+    std::vector<int> parts; std::wstringstream ss(v); std::wstring tok;
+    while (std::getline(ss, tok, L'.')) { try { parts.push_back(std::stoi(tok)); } catch (...) { parts.push_back(0); } }
+    while (parts.size() < 3) parts.push_back(0);
+    return parts;
+}
+static bool IsNewerVersion(const std::wstring& remote, const std::wstring& local) {
+    auto r = ParseVer(remote), l = ParseVer(local);
+    for (size_t i = 0; i < 3; ++i) if (r[i] != l[i]) return r[i] > l[i];
+    return false;
+}
+
+// Downloads the new exe, then hands off to a small PowerShell script that waits for
+// this process to exit, swaps the exe file, and relaunches it (Windows allows renaming
+// a running exe, just not overwriting its bytes in place while it's locked).
+static void ApplyUpdateAndRestart(const std::wstring& newExe) {
+    wchar_t exeBuf[MAX_PATH]; GetModuleFileNameW(nullptr, exeBuf, MAX_PATH);
+    std::wstring exe = exeBuf;
+    wchar_t tmp[MAX_PATH]; GetTempPathW(MAX_PATH, tmp);
+    std::wstring script = std::wstring(tmp) + L"rx_update_" + std::to_wstring(GetTickCount64()) + L".ps1";
+
+    std::wstringstream ps;
+    ps << L"$ErrorActionPreference='SilentlyContinue'\r\n"
+       << L"$exe=" << PsLiteral(exe) << L"\r\n$new=" << PsLiteral(newExe) << L"\r\n"
+       << L"$p=" << GetCurrentProcessId() << L"\r\n"
+       << L"while(Get-Process -Id $p){ Start-Sleep -Milliseconds 300 }\r\n"
+       << L"for($i=0;$i -lt 40;$i++){ try { Move-Item -LiteralPath $new -Destination $exe -Force; break } catch { Start-Sleep -Milliseconds 300 } }\r\n"
+       << L"Start-Process -FilePath $exe\r\n"
+       << L"Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force\r\n";
+
+    std::string body = "\xEF\xBB\xBF" + ToUtf8(ps.str());
+    HANDLE f = CreateFileW(script.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (f == INVALID_HANDLE_VALUE) return;
+    DWORD w = 0; WriteFile(f, body.data(), (DWORD)body.size(), &w, nullptr); CloseHandle(f);
+
+    std::wstring cmd = L"powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -File \"" + script + L"\"";
+    std::vector<wchar_t> buf(cmd.begin(), cmd.end()); buf.push_back(0);
+    STARTUPINFOW si{}; si.cb = sizeof(si); si.dwFlags = STARTF_USESHOWWINDOW; si.wShowWindow = SW_HIDE;
+    PROCESS_INFORMATION pi{};
+    if (CreateProcessW(nullptr, buf.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP, nullptr, nullptr, &si, &pi)) {
+        CloseHandle(pi.hProcess); CloseHandle(pi.hThread);
+    }
+    PostMessageW(g_hwnd, WM_APP_UPDATE_RESTART, 0, 0);
+}
+
+// Runs on the background "ready" thread, before anything else loads. Returns true if
+// it found a newer release and is applying it (the process is on its way out, after
+// posting progress to the UI); false if there was nothing to do — offline, already on
+// the latest version, or the download failed — so the normal startup flow continues.
+static bool TryAutoUpdate() {
+    bool ok = false;
+    std::wstring path = L"/repos/" + std::wstring(kUpdateOwner) + L"/" + kUpdateRepo + L"/releases/latest";
+    std::wstring json = HttpGetText(L"api.github.com", path, ok);
+    if (!ok || json.empty()) return false;
+    std::wstring tag = JsonStr(json, L"tag_name");
+    if (tag.empty() || !IsNewerVersion(tag, kAppVersion)) return false;
+    std::wstring url = FindExeDownloadUrl(json);
+    if (url.empty()) return false;
+
+    PostJson(L"{\"type\":\"update\",\"state\":\"available\",\"version\":" + Q(tag) + L"}");
+
+    wchar_t tmp[MAX_PATH]; GetTempPathW(MAX_PATH, tmp);
+    std::wstring newExe = std::wstring(tmp) + L"RifleXEssentials_new_" + std::to_wstring(GetTickCount64()) + L".exe";
+    int lastPct = -1;
+    bool dlOk = DownloadFile(url, newExe, [&](long long got, long long total) {
+        int pct = total > 0 ? (int)(got * 100 / total) : 0;
+        if (pct != lastPct) { lastPct = pct; PostJson(L"{\"type\":\"update\",\"state\":\"downloading\",\"pct\":" + std::to_wstring(pct) + L"}"); }
+    });
+    if (!dlOk) { DeleteFileW(newExe.c_str()); PostJson(L"{\"type\":\"update\",\"state\":\"error\"}"); return false; }
+
+    PostJson(L"{\"type\":\"update\",\"state\":\"restarting\"}");
+    ApplyUpdateAndRestart(newExe);
+    return true;
 }
 
 // ───────────────────────────── registry helpers ─────────────────────────────
@@ -559,9 +762,10 @@ static void OnWebMessage(const std::wstring& msg) {
     std::wstring arg = bar == std::wstring::npos ? L"" : msg.substr(bar + 1);
 
     if (cmd == L"ready") {
-        PostJson(L"{\"type\":\"state\",\"tos\":" + std::wstring(TosAccepted() ? L"true" : L"false") +
-                 L",\"admin\":" + (IsUserAnAdmin() ? L"true" : L"false") + L",\"version\":" + Q(kAppVersion) + L"}");
         std::thread([] {
+            if (TryAutoUpdate()) return;  // found a newer release; process is restarting into it
+            PostJson(L"{\"type\":\"state\",\"tos\":" + std::wstring(TosAccepted() ? L"true" : L"false") +
+                     L",\"admin\":" + (IsUserAnAdmin() ? L"true" : L"false") + L",\"version\":" + Q(kAppVersion) + L"}");
             auto r = RunHidden(L"winget --version");
             PostJson(L"{\"type\":\"winget\",\"ok\":" + std::wstring(r.code == 0 ? L"true" : L"false") + L",\"ver\":" + Q(Trim(r.out)) + L"}");
         }).detach();
@@ -681,8 +885,8 @@ static LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     case WM_GETMINMAXINFO: {
         auto* mm = reinterpret_cast<MINMAXINFO*>(l);
         UINT dpi = GetDpiForWindow(h); if (!dpi) dpi = 96;
-        mm->ptMinTrackSize.x = MulDiv(1080, dpi, 96);
-        mm->ptMinTrackSize.y = MulDiv(700, dpi, 96);
+        mm->ptMinTrackSize.x = MulDiv(760, dpi, 96);
+        mm->ptMinTrackSize.y = MulDiv(540, dpi, 96);
         return 0;
     }
     case WM_APP_POST: {
@@ -692,6 +896,9 @@ static LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     }
     case WM_APP_DESTRUCT:
         SelfDestruct();
+        return 0;
+    case WM_APP_UPDATE_RESTART:
+        DestroyWindow(h);
         return 0;
     case WM_CLOSE:
         if (g_installing && MessageBoxW(h, L"กำลังติดตั้งโปรแกรมอยู่ ต้องการปิดจริงหรือไม่?", kAppName, MB_YESNO | MB_ICONQUESTION) != IDYES)

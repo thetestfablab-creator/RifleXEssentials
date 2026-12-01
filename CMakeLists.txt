@@ -40,4 +40,4 @@ target_compile_options(RifleXEssentials PRIVATE /utf-8 /W3 /permissive- /EHsc)
 target_link_options(RifleXEssentials PRIVATE /MANIFESTUAC:NO)
 target_link_libraries(RifleXEssentials PRIVATE
   "${WEBVIEW2_DIR}/build/native/${_arch}/WebView2LoaderStatic.lib"
-  wbemuuid dwmapi shlwapi ole32 oleaut32 advapi32 shell32 user32 version)
+  wbemuuid dwmapi shlwapi ole32 oleaut32 advapi32 shell32 user32 version winhttp)
