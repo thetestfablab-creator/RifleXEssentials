@@ -1,5 +1,3 @@
-# The UAC level comes only from src/app.manifest; stop the linker adding its own asInvoker entry
-target_link_options(RifleXEssentials PRIVATE /MANIFESTUAC:NO)
 cmake_minimum_required(VERSION 3.20)
 project(RifleXEssentials LANGUAGES CXX RC)
 
@@ -38,6 +36,8 @@ add_executable(RifleXEssentials WIN32
 target_include_directories(RifleXEssentials PRIVATE src "${WEBVIEW2_DIR}/build/native/include")
 target_compile_definitions(RifleXEssentials PRIVATE UNICODE _UNICODE NOMINMAX _WIN32_WINNT=0x0A00)
 target_compile_options(RifleXEssentials PRIVATE /utf-8 /W3 /permissive- /EHsc)
+# The UAC level comes only from src/app.manifest; stop the linker adding its own asInvoker entry
+target_link_options(RifleXEssentials PRIVATE /MANIFESTUAC:NO)
 target_link_libraries(RifleXEssentials PRIVATE
   "${WEBVIEW2_DIR}/build/native/${_arch}/WebView2LoaderStatic.lib"
   wbemuuid dwmapi shlwapi ole32 oleaut32 advapi32 shell32 user32 version)
