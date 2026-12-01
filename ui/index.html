@@ -854,7 +854,7 @@ $('#reinstall').addEventListener('click',e=>{
 document.addEventListener('click',e=>{ const o=e.target.closest('[data-open]'); if(o){ send('open|'+o.dataset.open); toast('เปิดเว็บไซต์ทางการในเบราว์เซอร์','ok'); } });
 
 /* ─────────── toasts ─────────── */
-function showUpdateOverlay(ver){ $('#updTitle').textContent='พบเวอร์ชันใหม่ v'+ver; $('#updSub').textContent='กำลังดาวน์โหลด…'; setUpdateProgress(0); $('#updOverlay').classList.add('show'); }
+function showUpdateOverlay(ver){ $('#updTitle').textContent='พบเวอร์ชันใหม่ v'+String(ver).replace(/^v/i,''); $('#updSub').textContent='กำลังดาวน์โหลด…'; setUpdateProgress(0); $('#updOverlay').classList.add('show'); }
 function setUpdateProgress(p){
   $('#updBar').style.width=p+'%'; $('#updPct').textContent=p+'%';
   $('#updSub').textContent = p>=100 ? 'กำลังรีสตาร์ตแอป…' : 'กำลังดาวน์โหลด… '+p+'%';

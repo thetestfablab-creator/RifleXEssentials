@@ -379,6 +379,17 @@ static bool TryAutoUpdate() {
     std::wstring url = FindExeDownloadUrl(json);
     if (url.empty()) return false;
 
+    // Loop guard: if we already tried this exact release and are still "older" than it, the
+    // exe's embedded version doesn't match its tag. Don't download it again.
+    if (RegStr(HKEY_CURRENT_USER, kRegKey, L"LastUpdateTry") == tag) return false;
+    {
+        HKEY h;
+        if (RegCreateKeyExW(HKEY_CURRENT_USER, kRegKey, 0, nullptr, 0, KEY_WRITE, nullptr, &h, nullptr) == ERROR_SUCCESS) {
+            RegSetValueExW(h, L"LastUpdateTry", 0, REG_SZ, (const BYTE*)tag.c_str(), (DWORD)((tag.size() + 1) * sizeof(wchar_t)));
+            RegCloseKey(h);
+        }
+    }
+
     PostJson(L"{\"type\":\"update\",\"state\":\"available\",\"version\":" + Q(tag) + L"}");
 
     wchar_t tmp[MAX_PATH]; GetTempPathW(MAX_PATH, tmp);
