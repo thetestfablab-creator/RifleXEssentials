@@ -1,9 +1,9 @@
 # RifleX Essentials launcher
-#   irm https://github.com/YOUR_GITHUB_USER/RifleXEssentials/releases/latest/download/launch.ps1 | iex
+#   irm https://github.com/thetestfablab-creator/RifleXEssentials/releases/latest/download/launch.ps1 | iex
 # หรือรันไฟล์นี้ตรง ๆ:  powershell -ExecutionPolicy Bypass -File .\launch.ps1
 
 $ErrorActionPreference = 'Stop'
-$Repo = 'YOUR_GITHUB_USER/RifleXEssentials'   # <- แก้เป็น repo ของคุณ
+$Repo = 'thetestfablab-creator/RifleXEssentials'
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $dir = Join-Path $env:TEMP 'RifleXEssentials'
