@@ -365,6 +365,8 @@ static void ApplyUpdateAndRestart(const std::wstring& newExe) {
     PostMessageW(g_hwnd, WM_APP_UPDATE_RESTART, 0, 0);
 }
 
+static std::wstring RegStr(HKEY h, const wchar_t* sub, const wchar_t* name);  // defined below (registry helpers)
+
 // Runs on the background "ready" thread, before anything else loads. Returns true if
 // it found a newer release and is applying it (the process is on its way out, after
 // posting progress to the UI); false if there was nothing to do — offline, already on
