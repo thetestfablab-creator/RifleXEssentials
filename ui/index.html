@@ -1,0 +1,822 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RifleX Essentials</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#090b0f; --bg2:#0e1117; --panel:rgba(255,255,255,.032); --panel2:rgba(255,255,255,.055);
+  --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.12);
+  --text:#e9edf4; --mute:#8b94a7; --dim:#5d6578;
+  --acc:#7cf5c8; --acc2:#6aa8ff; --warn:#ffbe5c; --danger:#ff5d6c; --ok:#7cf5c8;
+  --r:18px; --ease:cubic-bezier(.2,.8,.2,1);
+  --display:'Sora','IBM Plex Sans Thai','Segoe UI Variable Display','Segoe UI',sans-serif;
+  --body:'IBM Plex Sans Thai','Segoe UI Variable Text','Segoe UI',Tahoma,sans-serif;
+  --mono:'JetBrains Mono',Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--body);font-size:14px;-webkit-font-smoothing:antialiased;overflow:hidden;user-select:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+::-webkit-scrollbar{width:10px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:10px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background-color:rgba(255,255,255,.16)}
+
+/* ambient background */
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+   radial-gradient(900px 520px at 85% -10%,rgba(106,168,255,.13),transparent 60%),
+   radial-gradient(700px 500px at 10% 110%,rgba(124,245,200,.09),transparent 60%);
+  animation:drift 22s ease-in-out infinite alternate}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.35;
+  background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+  background-size:44px 44px;mask-image:radial-gradient(ellipse at 60% 30%,#000 10%,transparent 70%)}
+@keyframes drift{to{transform:translate3d(-30px,20px,0) scale(1.05)}}
+
+.app{position:relative;z-index:1;display:grid;grid-template-columns:252px 1fr;height:100%;transition:filter .8s var(--ease),transform .8s var(--ease),opacity .8s}
+
+/* sidebar */
+.side{display:flex;flex-direction:column;padding:22px 14px 16px;border-right:1px solid var(--line);background:linear-gradient(180deg,rgba(14,17,23,.85),rgba(9,11,15,.6));backdrop-filter:blur(20px)}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 10px 26px}
+.brand svg{width:34px;height:34px;filter:drop-shadow(0 0 14px rgba(124,245,200,.35))}
+.brand b{font-family:var(--display);font-size:16px;letter-spacing:.2px;display:block}
+.brand span{font-size:11px;color:var(--dim);letter-spacing:1.6px;text-transform:uppercase}
+.nav{position:relative;display:flex;flex-direction:column;gap:4px}
+.nav .pill{position:absolute;left:0;right:0;height:44px;border-radius:12px;background:linear-gradient(90deg,rgba(124,245,200,.13),rgba(124,245,200,.03));border:1px solid rgba(124,245,200,.18);transition:transform .45s var(--ease);pointer-events:none}
+.nav .pill::before{content:"";position:absolute;left:-1px;top:12px;bottom:12px;width:3px;border-radius:3px;background:var(--acc);box-shadow:0 0 12px var(--acc)}
+.nav button{position:relative;display:flex;align-items:center;gap:12px;height:44px;padding:0 14px;border-radius:12px;color:var(--mute);font-weight:500;transition:color .25s}
+.nav button:hover{color:var(--text)}
+.nav button.on{color:var(--text)}
+.nav svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nav .badge{margin-left:auto;font-size:11px;font-family:var(--mono);padding:2px 7px;border-radius:20px;background:rgba(124,245,200,.14);color:var(--acc)}
+.side .foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding:14px 10px 0;border-top:1px solid var(--line)}
+.stat{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mute)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--dim);flex:none}
+.dot.ok{background:var(--ok);box-shadow:0 0 10px var(--ok)} .dot.bad{background:var(--warn);box-shadow:0 0 10px var(--warn)}
+.ver{font-family:var(--mono);font-size:11px;color:var(--dim)}
+
+/* main */
+.main{position:relative;overflow:clip;display:flex;flex-direction:column;min-width:0}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding:30px 40px 18px}
+.top h1{font-family:var(--display);font-size:28px;font-weight:600;letter-spacing:-.4px}
+.top p{color:var(--mute);margin-top:6px}
+.scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:6px 40px 120px}
+.view{display:none}
+.view.on{display:block}
+.view.on .rise{animation:rise .6s var(--ease) both;animation-delay:calc(var(--i,0) * 55ms)}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+
+.btn{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 16px;border-radius:11px;background:var(--panel2);border:1px solid var(--line2);font-weight:500;transition:transform .2s var(--ease),background .2s,border-color .2s}
+.btn:hover{background:rgba(255,255,255,.085);transform:translateY(-1px)}
+.btn:active{transform:translateY(0) scale(.98)}
+.btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.btn.pri{background:linear-gradient(135deg,var(--acc),#5fe0f0);color:#04120d;border:0;font-weight:600;box-shadow:0 8px 28px -10px rgba(124,245,200,.6)}
+.btn.pri:hover{box-shadow:0 10px 34px -8px rgba(124,245,200,.75)}
+.btn.ghost{background:none;border-color:transparent;color:var(--mute)} .btn.ghost:hover{color:var(--text);background:var(--panel)}
+.btn.sm{height:32px;padding:0 12px;font-size:13px;border-radius:9px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+
+.card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px;overflow:hidden;transition:border-color .3s,transform .35s var(--ease),background .3s}
+.card:hover{border-color:var(--line2)}
+.card h3{font-family:var(--display);font-size:13px;font-weight:600;color:var(--mute);letter-spacing:1.2px;text-transform:uppercase;display:flex;align-items:center;gap:10px}
+.card h3 .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.05)}
+.card h3 svg{width:16px;height:16px;stroke:var(--acc);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.big{font-family:var(--display);font-size:20px;font-weight:600;margin:14px 0 4px;line-height:1.3;user-select:text}
+.sub{color:var(--mute);font-size:13px;user-select:text}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:9px 18px;margin-top:16px;font-size:13px}
+.kv dt{color:var(--dim)} .kv dd{text-align:right;font-family:var(--mono);font-size:12.5px;color:var(--text);user-select:text;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:1250px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* hero */
+.hero{padding:28px 30px;display:grid;grid-template-columns:1fr auto;gap:24px;align-items:center;background:
+  linear-gradient(120deg,rgba(124,245,200,.08),rgba(106,168,255,.06) 50%,rgba(255,255,255,.02)),var(--panel)}
+.hero::after{content:"";position:absolute;right:-80px;top:-80px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(124,245,200,.14),transparent 65%);animation:pulse 6s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.15);opacity:.6}}
+.eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--acc);font-weight:600}
+.hero h2{font-family:var(--display);font-size:27px;line-height:1.2;font-weight:700;letter-spacing:-.6px;margin:8px 0 6px;user-select:text}
+.hero .sub{font-size:14px}
+.pills{display:grid;grid-template-columns:repeat(4,auto);gap:10px;position:relative;z-index:1}
+.sp{min-width:116px;padding:14px 16px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.sp b{display:block;font-family:var(--display);font-size:24px;font-weight:600;letter-spacing:-.5px}
+.sp b small{font-size:13px;color:var(--mute);font-weight:500;margin-left:3px}
+.sp>span{font-size:12px;color:var(--mute)}
+
+.ring{--p:0;width:92px;height:92px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:conic-gradient(var(--acc) calc(var(--p)*1%),rgba(255,255,255,.06) 0);transition:--p 1.2s var(--ease);position:relative}
+.ring::before{content:"";position:absolute;inset:8px;border-radius:50%;background:#0d1016}
+.ring b{position:relative;font-family:var(--display);font-size:17px}
+@property --p{syntax:'<number>';inherits:false;initial-value:0}
+.memrow{display:flex;gap:18px;align-items:center;margin-top:14px}
+.mods{display:flex;flex-direction:column;gap:6px;margin-top:16px}
+.mod{display:flex;justify-content:space-between;gap:12px;padding:9px 12px;border-radius:10px;background:rgba(255,255,255,.025);font-size:12.5px}
+.mod span:last-child{color:var(--mute);font-family:var(--mono);font-size:12px}
+.disk{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}
+.disk:last-child{border:0}
+.tag{font-size:10.5px;font-weight:600;letter-spacing:.8px;padding:3px 8px;border-radius:6px;background:rgba(106,168,255,.14);color:var(--acc2);font-family:var(--mono)}
+.tag.g{background:rgba(124,245,200,.13);color:var(--acc)}
+
+/* skeleton */
+.sk{display:block;height:14px;border-radius:7px;background:linear-gradient(90deg,rgba(255,255,255,.04),rgba(255,255,255,.1),rgba(255,255,255,.04));background-size:200% 100%;animation:sh 1.3s linear infinite}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* vendor */
+.vend{display:flex;flex-direction:column;gap:14px}
+.vend .head{display:flex;align-items:center;gap:14px}
+.logo{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:15px;color:#fff;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.vend .name{font-family:var(--display);font-weight:600;font-size:15.5px}
+.vend .why{color:var(--mute);font-size:13px;min-height:38px;line-height:1.5}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:20px;background:rgba(255,255,255,.06);color:var(--mute);white-space:nowrap}
+.chip.ok{background:rgba(124,245,200,.12);color:var(--acc)}
+.chip.rec{background:rgba(255,190,92,.13);color:var(--warn)}
+.chip .dot{width:6px;height:6px}
+.vend .row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto}
+.vend.recd{border-color:rgba(255,190,92,.25)}
+.vend.inst{border-color:rgba(124,245,200,.2)}
+.section-t{font-family:var(--display);font-size:15px;font-weight:600;margin:30px 0 14px;display:flex;align-items:center;gap:10px}
+.section-t:first-child{margin-top:0}
+.section-t small{font-family:var(--body);font-weight:400;color:var(--dim);font-size:12.5px}
+
+/* apps */
+.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.toolbar .chips{order:3;flex-basis:100%}
+.search{position:relative;flex:0 0 280px}
+.search input{width:100%;height:40px;border-radius:12px;background:var(--panel);border:1px solid var(--line2);padding:0 14px 0 40px;outline:none;transition:border-color .2s,box-shadow .2s}
+.search input:focus{border-color:rgba(124,245,200,.45);box-shadow:0 0 0 4px rgba(124,245,200,.08)}
+.search svg{position:absolute;left:13px;top:12px;width:16px;height:16px;stroke:var(--dim);fill:none;stroke-width:2}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.fchip{height:34px;padding:0 13px;border-radius:10px;color:var(--mute);border:1px solid transparent;transition:all .2s;font-size:13px}
+.fchip:hover{color:var(--text);background:var(--panel)}
+.fchip.on{color:var(--text);background:var(--panel2);border-color:var(--line2)}
+.presets{display:flex;gap:8px;margin-left:auto}
+.applist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.app-t{position:relative;display:flex;gap:13px;align-items:center;text-align:left;padding:14px;border-radius:15px;background:var(--panel);border:1px solid var(--line);transition:transform .3s var(--ease),border-color .25s,background .25s;animation:rise .45s var(--ease) both;animation-delay:calc(var(--i,0)*18ms)}
+.app-t:hover{transform:translateY(-2px);border-color:var(--line2);background:rgba(255,255,255,.045)}
+.app-t.sel{border-color:rgba(124,245,200,.55);background:rgba(124,245,200,.06)}
+.app-t .mono{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-family:var(--display);font-weight:700;color:#fff;flex:none;font-size:14px}
+.app-t .t{flex:1;min-width:0}
+.app-t b{display:block;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-t small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.check{width:22px;height:22px;border-radius:7px;border:1.6px solid var(--line2);display:grid;place-items:center;flex:none;transition:all .25s var(--ease)}
+.check svg{width:13px;height:13px;stroke:#04120d;stroke-width:3;fill:none;stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .3s var(--ease) .05s}
+.app-t.sel .check{background:var(--acc);border-color:var(--acc);transform:scale(1.05)}
+.app-t.sel .check svg{stroke-dashoffset:0}
+.app-t.has .check{border-style:dashed;opacity:.5}
+.app-t .ins{font-size:10.5px;flex:none;font-weight:600;color:var(--acc);letter-spacing:.5px}
+.empty{grid-column:1/-1;text-align:center;color:var(--dim);padding:60px 0}
+
+/* action bar */
+.bar{position:absolute;left:50%;bottom:24px;transform:translate(-50%,140%);display:flex;align-items:center;gap:14px;padding:10px 10px 10px 22px;border-radius:18px;background:rgba(18,22,30,.82);backdrop-filter:blur(24px) saturate(1.4);border:1px solid var(--line2);box-shadow:0 24px 60px -20px rgba(0,0,0,.8);transition:transform .5s var(--ease);z-index:5}
+.bar.show{transform:translate(-50%,0)}
+.bar b{font-family:var(--display);font-size:15px}
+.bar span{color:var(--mute);font-size:13px}
+
+/* queue drawer */
+.drawer{position:absolute;top:0;right:0;bottom:0;width:380px;background:rgba(13,16,22,.94);backdrop-filter:blur(30px);border-left:1px solid var(--line2);transform:translateX(105%);transition:transform .55s var(--ease);z-index:8;display:flex;flex-direction:column}
+.drawer{visibility:hidden;transition:transform .55s var(--ease),visibility 0s .55s}
+.drawer.show{transform:none;visibility:visible;transition:transform .55s var(--ease)}
+.drawer header{display:flex;align-items:center;justify-content:space-between;padding:24px 24px 14px}
+.drawer h4{font-family:var(--display);font-size:17px}
+.qprog{margin:0 24px 14px;height:6px;border-radius:6px;background:rgba(255,255,255,.06);overflow:hidden}
+.qprog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:6px;transition:width .6s var(--ease)}
+.qsum{padding:0 24px 12px;color:var(--mute);font-size:12.5px}
+.qlist{flex:1;overflow-y:auto;padding:0 16px 20px;display:flex;flex-direction:column;gap:8px}
+.qi{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;padding:11px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line);animation:rise .4s var(--ease) both}
+.qi .mono{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:12px;color:#fff}
+.qi b{font-size:13.5px;font-weight:600}
+.qi small{display:block;font-size:11.5px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px}
+.qi .lane{grid-column:1/-1;height:3px;border-radius:3px;background:rgba(255,255,255,.05);overflow:hidden;display:none}
+.qi.running .lane{display:block}
+.qi.running .lane i{display:block;width:40%;height:100%;background:linear-gradient(90deg,transparent,var(--acc),transparent);animation:lane 1.2s ease-in-out infinite}
+@keyframes lane{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+.st{font-size:11.5px;font-weight:600}
+.st.queued{color:var(--dim)} .st.running{color:var(--acc2)} .st.done,.st.already{color:var(--acc)} .st.fail{color:var(--danger)}
+.qi.done,.qi.already{border-color:rgba(124,245,200,.18)} .qi.fail{border-color:rgba(255,93,108,.25)}
+
+/* tools */
+.tool{display:flex;flex-direction:column;gap:10px;min-height:150px}
+.tool .ti{display:flex;align-items:center;gap:12px}
+.tool .ti i{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:rgba(106,168,255,.1);font-style:normal}
+.tool .ti svg{width:18px;height:18px;stroke:var(--acc2);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tool b{font-family:var(--display);font-weight:600;font-size:14.5px}
+.tool p{color:var(--mute);font-size:12.8px;line-height:1.5;flex:1}
+.tool .row{display:flex;justify-content:space-between;align-items:center}
+.tool .res{font-size:11.5px;color:var(--dim);max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tool .res.ok{color:var(--acc)} .tool .res.bad{color:var(--danger)}
+.launch{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:var(--panel);border:1px solid var(--line);text-align:left;transition:all .25s var(--ease)}
+.launch:hover{border-color:var(--line2);transform:translateY(-2px);background:rgba(255,255,255,.045)}
+.launch svg{width:18px;height:18px;stroke:var(--mute);fill:none;stroke-width:1.8;flex:none}
+.launch span{font-weight:500}
+.launch small{display:block;color:var(--dim);font-size:11.5px}
+
+/* banner */
+.banner{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:14px;background:rgba(255,190,92,.08);border:1px solid rgba(255,190,92,.25);margin-bottom:18px}
+.banner p{flex:1;color:#f3d9ae;font-size:13px}
+
+/* about / danger */
+.tos{max-height:340px;overflow-y:auto;padding:4px 6px 4px 0;color:#c4cad6;line-height:1.75;font-size:13.2px;user-select:text}
+.tos h5{font-family:var(--display);color:var(--text);font-size:13.5px;margin:16px 0 4px}
+.tos h5:first-child{margin-top:0}
+.danger{border-color:rgba(255,93,108,.28);background:linear-gradient(135deg,rgba(255,93,108,.07),rgba(255,255,255,.02))}
+.danger h3 svg{stroke:var(--danger)}
+.danger ul{margin:14px 0 18px 18px;color:var(--mute);line-height:1.8;font-size:13px}
+.agree{display:flex;align-items:flex-start;gap:12px;cursor:pointer;padding:12px 0;font-size:13.5px}
+.agree .check{margin-top:1px}
+.agree.on .check{background:var(--danger);border-color:var(--danger)}
+.agree.on .check svg{stroke:#fff;stroke-dashoffset:0}
+.confirm-in{width:100%;height:42px;border-radius:11px;background:rgba(0,0,0,.3);border:1px solid var(--line2);padding:0 14px;outline:none;font-family:var(--mono);letter-spacing:3px;margin:6px 0 16px;transition:border-color .2s;user-select:text}
+.confirm-in:focus{border-color:rgba(255,93,108,.5)}
+.hold{--h:0;position:relative;width:100%;height:52px;border-radius:14px;overflow:hidden;background:rgba(255,93,108,.12);border:1px solid rgba(255,93,108,.4);color:#ffc2c8;font-weight:600;font-family:var(--display);letter-spacing:.3px;transition:opacity .3s}
+.hold::before{content:"";position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--h));background:linear-gradient(90deg,#ff5d6c,#ff8a5c)}
+.hold span{position:relative}
+.hold[disabled]{opacity:.35;pointer-events:none}
+.hold.go span{color:#fff}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(5,6,9,.72);backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .4s}
+.modal.show{opacity:1;pointer-events:auto}
+.modal .box{width:min(620px,92vw);padding:30px;border-radius:22px;background:#10141b;border:1px solid var(--line2);box-shadow:0 40px 120px -30px #000;transform:translateY(20px) scale(.97);transition:transform .5s var(--ease)}
+.modal.show .box{transform:none}
+.modal h2{font-family:var(--display);font-size:22px;margin:10px 0 6px}
+.modal .tos{max-height:300px;margin:16px 0;padding:16px;border-radius:14px;background:rgba(0,0,0,.25);border:1px solid var(--line)}
+.modal .acts{display:flex;justify-content:flex-end;gap:10px}
+
+/* toast */
+.toasts{position:fixed;right:24px;bottom:24px;z-index:60;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+.toast{display:flex;gap:12px;align-items:flex-start;max-width:380px;padding:13px 16px;border-radius:14px;background:rgba(20,24,32,.95);border:1px solid var(--line2);box-shadow:0 20px 50px -18px #000;animation:tin .45s var(--ease) both;font-size:13px}
+.toast.out{animation:tout .35s ease forwards}
+.toast .dot{margin-top:6px}
+.toast pre{font-family:var(--mono);font-size:11.5px;color:var(--mute);white-space:pre-wrap;margin-top:4px}
+@keyframes tin{from{opacity:0;transform:translateY(16px) scale(.96)}}
+@keyframes tout{to{opacity:0;transform:translateX(30px)}}
+
+/* destruct finale */
+#fx{position:fixed;inset:0;z-index:100;pointer-events:none}
+.bye{position:fixed;inset:0;z-index:99;display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .8s}
+.bye.show{opacity:1}
+.bye div{text-align:center}
+.bye b{font-family:var(--display);font-size:26px;display:block}
+.bye span{color:var(--mute)}
+.app.gone{filter:blur(14px) saturate(0);transform:scale(.96);opacity:0}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side">
+    <div class="brand">
+      <svg viewBox="0 0 40 40"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cf5c8"/><stop offset="1" stop-color="#6aa8ff"/></linearGradient></defs>
+        <path d="M20 3l14.7 8.5v17L20 37 5.3 28.5v-17z" fill="none" stroke="url(#lg)" stroke-width="2.6"/><path d="M20 13l6 3.5v7L20 27l-6-3.5v-7z" fill="url(#lg)"/></svg>
+      <div><b>RifleX Essentials</b><span>Post-install kit</span></div>
+    </div>
+    <nav class="nav" id="nav">
+      <div class="pill" id="pill"></div>
+      <button data-v="home" class="on"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>เครื่องของฉัน</button>
+      <button data-v="vendor"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>ไดรเวอร์ & ฮาร์ดแวร์<span class="badge" id="vbadge" hidden>0</span></button>
+      <button data-v="apps"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>โปรแกรมพื้นฐาน</button>
+      <button data-v="tools"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>เครื่องมือ</button>
+      <button data-v="about"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M12 9v4M12 16h.01"/></svg>TOS & ทำลายตัวเอง</button>
+    </nav>
+    <div class="foot">
+      <div class="stat"><i class="dot" id="dAdmin"></i><span id="tAdmin">สิทธิ์ผู้ดูแล…</span></div>
+      <div class="stat"><i class="dot" id="dWinget"></i><span id="tWinget">ตรวจ winget…</span></div>
+      <div class="ver" id="ver">v1.0.0 · ฟรี</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <div><h1 id="title">เครื่องของฉัน</h1><p id="subtitle">ข้อมูลฮาร์ดแวร์ที่สแกนได้จากเครื่องนี้</p></div>
+      <div id="topact"></div>
+    </div>
+
+    <div class="scroll" id="scroll">
+      <!-- HOME -->
+      <section class="view on" id="v-home"><div id="home"></div></section>
+
+      <!-- VENDOR -->
+      <section class="view" id="v-vendor"><div id="vendor"></div></section>
+
+      <!-- APPS -->
+      <section class="view" id="v-apps">
+        <div class="banner rise" id="wgBanner" hidden>
+          <p>ไม่พบ <b>winget</b> บนเครื่องนี้ — ต้องติดตั้ง “App Installer” จาก Microsoft Store ก่อน จึงจะติดตั้งโปรแกรมอัตโนมัติได้</p>
+          <button class="btn sm" data-open="https://apps.microsoft.com/detail/9NBLGGH4NNS1">เปิด Microsoft Store</button>
+        </div>
+        <div class="toolbar rise" style="--i:1">
+          <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" placeholder="ค้นหาโปรแกรม…" spellcheck="false"></label>
+          <div class="chips" id="cats"></div>
+          <div class="presets" id="presets"></div>
+        </div>
+        <div class="applist" id="applist"></div>
+      </section>
+
+      <!-- TOOLS -->
+      <section class="view" id="v-tools"><div id="tools"></div></section>
+
+      <!-- ABOUT -->
+      <section class="view" id="v-about">
+        <div class="grid g2">
+          <div class="card rise" style="--i:0">
+            <h3><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/></svg></span>ข้อตกลงการใช้งาน (TOS)</h3>
+            <div class="tos" id="tosA" style="margin-top:16px"></div>
+          </div>
+          <div class="card danger rise" style="--i:1">
+            <h3><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6"/></svg></span>ทำลายตัวเอง</h3>
+            <p class="big" style="font-size:18px">ลบ RifleX Essentials ออกจากเครื่องแบบไม่เหลือร่องรอย</p>
+            <ul>
+              <li>ลบไฟล์โปรแกรม (.exe) และโฟลเดอร์ข้อมูล / แคช WebView2</li>
+              <li>ลบค่าที่โปรแกรมเก็บไว้ใน Registry</li>
+              <li>ล้างร่องรอยที่ Windows จดไว้เกี่ยวกับตัวโปรแกรม (Prefetch, MuiCache, Recent, ประวัติคำสั่ง PowerShell ที่ใช้เรียกโปรแกรม)</li>
+              <li><b style="color:var(--text)">ไม่ลบ</b> โปรแกรมที่คุณติดตั้งไปแล้ว และไม่ย้อนการตั้งค่าที่ปรับไปแล้ว</li>
+            </ul>
+            <div class="agree" id="agree"><span class="check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span>ฉันอ่านและยอมรับข้อตกลงการใช้งาน (TOS) และเข้าใจว่าการลบนี้ย้อนกลับไม่ได้</span></div>
+            <div class="sub" style="margin-top:4px">พิมพ์ <b style="font-family:var(--mono);color:#ffc2c8">DELETE</b> เพื่อยืนยัน</div>
+            <input class="confirm-in" id="confirmIn" maxlength="6" spellcheck="false" autocomplete="off">
+            <button class="hold" id="hold" disabled><span id="holdT">กดค้างไว้ 2 วินาทีเพื่อทำลายตัวเอง</span></button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="bar" id="bar">
+      <div><b id="selN">0</b> <span>รายการที่เลือก</span></div>
+      <button class="btn ghost sm" id="clearSel">ล้าง</button>
+      <button class="btn pri" id="installBtn"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>ติดตั้งทั้งหมด</button>
+    </div>
+
+    <aside class="drawer" id="drawer">
+      <header><h4>คิวการติดตั้ง</h4><button class="btn ghost sm" id="closeDrawer">ปิด</button></header>
+      <div class="qprog"><i id="qbar"></i></div>
+      <div class="qsum" id="qsum">—</div>
+      <div class="qlist" id="qlist"></div>
+    </aside>
+  </main>
+</div>
+
+<div class="modal" id="tosModal">
+  <div class="box">
+    <div class="eyebrow">ยินดีต้อนรับ</div>
+    <h2>ก่อนเริ่มใช้งาน RifleX Essentials</h2>
+    <p class="sub">โปรแกรมนี้แจกฟรี กรุณาอ่านและยอมรับข้อตกลงด้านล่าง</p>
+    <div class="tos" id="tosM"></div>
+    <div class="acts"><button class="btn ghost" id="tosNo">ไม่ยอมรับ (ปิดโปรแกรม)</button><button class="btn pri" id="tosYes">ยอมรับและเริ่มใช้งาน</button></div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<div class="bye" id="bye"><div><b>ลาก่อน 👋</b><span>RifleX Essentials กำลังลบตัวเองออกจากเครื่อง…</span></div></div>
+<canvas id="fx"></canvas>
+
+<script>
+'use strict';
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const host = window.chrome && window.chrome.webview;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const send = m => host ? host.postMessage(m) : Mock.handle(m);
+
+/* ─────────── catalogue ─────────── */
+const CATS = {all:'ทั้งหมด',browser:'เบราว์เซอร์',runtime:'รันไทม์จำเป็น',util:'ยูทิลิตี้',game:'เกม',media:'มีเดีย',chat:'แชท',monitor:'ตรวจสอบเครื่อง',dev:'นักพัฒนา'};
+const APPS = [
+ ['Google.Chrome','Google Chrome','browser',/google chrome/i,'เบราว์เซอร์ยอดนิยม'],
+ ['Mozilla.Firefox','Firefox','browser',/mozilla firefox/i,'เร็ว เน้นความเป็นส่วนตัว'],
+ ['Brave.Brave','Brave','browser',/^brave/i,'บล็อกโฆษณาในตัว'],
+ ['Opera.OperaGX','Opera GX','browser',/opera gx/i,'เบราว์เซอร์สายเกมเมอร์'],
+ ['Microsoft.VCRedist.2015+.x64','Visual C++ Redist x64','runtime',/visual c\+\+ 20(15|17|19|22).*(x64|redistributable \(x64)/i,'เกม/โปรแกรมส่วนใหญ่ต้องใช้'],
+ ['Microsoft.VCRedist.2015+.x86','Visual C++ Redist x86','runtime',/visual c\+\+ 20(15|17|19|22).*x86/i,'สำหรับโปรแกรม 32-bit'],
+ ['Microsoft.DotNet.DesktopRuntime.8','.NET Desktop Runtime 8','runtime',/desktop runtime - 8\./i,'สำหรับแอป .NET'],
+ ['Microsoft.DirectX','DirectX End-User Runtime','runtime',/directx/i,'ไลบรารี DX9–11 สำหรับเกมเก่า'],
+ ['Oracle.JavaRuntimeEnvironment','Java Runtime 8','runtime',/^java (8|\d+ update)/i,'สำหรับโปรแกรม Java / Minecraft เก่า'],
+ ['7zip.7zip','7-Zip','util',/^7-zip/i,'แตกไฟล์ zip/rar/7z ฟรี'],
+ ['RARLab.WinRAR','WinRAR','util',/winrar/i,'แตก/บีบอัดไฟล์ RAR'],
+ ['voidtools.Everything','Everything','util',/^everything/i,'ค้นหาไฟล์ทั้งเครื่องในพริบตา'],
+ ['Microsoft.PowerToys','PowerToys','util',/powertoys/i,'ชุดเครื่องมือเสริม Windows'],
+ ['ShareX.ShareX','ShareX','util',/^sharex/i,'แคปจอ / อัดจอ'],
+ ['Notepad++.Notepad++','Notepad++','util',/notepad\+\+/i,'แก้ไขข้อความ/โค้ด'],
+ ['SumatraPDF.SumatraPDF','SumatraPDF','util',/sumatra/i,'อ่าน PDF เบาหวิว'],
+ ['Klocman.BulkCrapUninstaller','Bulk Crap Uninstaller','util',/bulk crap/i,'ถอนโปรแกรมทีละหลายตัว'],
+ ['qBittorrent.qBittorrent','qBittorrent','util',/qbittorrent/i,'โหลดทอร์เรนต์ ไม่มีโฆษณา'],
+ ['AnyDesk.AnyDesk','AnyDesk','util',/anydesk/i,'รีโมตเครื่องจากระยะไกล'],
+ ['Valve.Steam','Steam','game',/^steam$/i,'ร้านเกม PC อันดับ 1'],
+ ['EpicGames.EpicGamesLauncher','Epic Games','game',/epic games launcher/i,'เกมฟรีทุกสัปดาห์'],
+ ['ElectronicArts.EADesktop','EA app','game',/^ea app|^ea$/i,'เกมค่าย EA'],
+ ['Ubisoft.Connect','Ubisoft Connect','game',/ubisoft connect/i,'เกมค่าย Ubisoft'],
+ ['Discord.Discord','Discord','game',/^discord$/i,'คุยเสียงกับเพื่อนตอนเล่นเกม'],
+ ['Guru3D.Afterburner','MSI Afterburner','game',/afterburner/i,'ดู FPS / โอเวอร์คล็อกการ์ดจอ'],
+ ['VideoLAN.VLC','VLC','media',/vlc media player/i,'เล่นวิดีโอได้ทุกไฟล์'],
+ ['OBSProject.OBSStudio','OBS Studio','media',/obs studio/i,'สตรีม / อัดจอระดับโปร'],
+ ['Spotify.Spotify','Spotify','media',/^spotify/i,'ฟังเพลงสตรีมมิ่ง'],
+ ['LINE.LINE','LINE','chat',/^line$/i,'แชทยอดนิยมของคนไทย'],
+ ['Telegram.TelegramDesktop','Telegram','chat',/telegram desktop/i,'แชทเร็ว ซิงก์ทุกเครื่อง'],
+ ['Zoom.Zoom','Zoom','chat',/^zoom/i,'ประชุมออนไลน์'],
+ ['CPUID.CPU-Z','CPU-Z','monitor',/cpu-z/i,'ดูสเปก CPU / RAM ละเอียด'],
+ ['TechPowerUp.GPU-Z','GPU-Z','monitor',/gpu-z/i,'ดูสเปกการ์ดจอละเอียด'],
+ ['REALiX.HWiNFO','HWiNFO','monitor',/hwinfo/i,'ดูอุณหภูมิ/เซนเซอร์ทุกตัว'],
+ ['CrystalDewWorld.CrystalDiskInfo','CrystalDiskInfo','monitor',/crystaldiskinfo/i,'เช็กสุขภาพ SSD/HDD'],
+ ['CrystalDewWorld.CrystalDiskMark','CrystalDiskMark','monitor',/crystaldiskmark/i,'วัดความเร็วดิสก์'],
+ ['Microsoft.VisualStudioCode','VS Code','dev',/visual studio code/i,'โปรแกรมเขียนโค้ด'],
+ ['Git.Git','Git','dev',/^git( version|$)/i,'ระบบจัดการเวอร์ชัน'],
+ ['Python.Python.3.12','Python 3.12','dev',/^python 3\.12/i,'ภาษา Python'],
+ ['OpenJS.NodeJS.LTS','Node.js LTS','dev',/^node\.js/i,'JavaScript runtime'],
+ ['Microsoft.WindowsTerminal','Windows Terminal','dev',/windowsterminal|windows terminal/i,'เทอร์มินัลสมัยใหม่'],
+].map(([id,name,cat,re,desc])=>({id,name,cat,re,desc}));
+
+const PRESETS = {
+  'จำเป็น':['Google.Chrome','7zip.7zip','Microsoft.VCRedist.2015+.x64','Microsoft.VCRedist.2015+.x86','Microsoft.DotNet.DesktopRuntime.8','VideoLAN.VLC','LINE.LINE'],
+  'เกมเมอร์':['Valve.Steam','EpicGames.EpicGamesLauncher','Discord.Discord','Guru3D.Afterburner','Microsoft.DirectX','Microsoft.VCRedist.2015+.x64','Microsoft.VCRedist.2015+.x86','OBSProject.OBSStudio','REALiX.HWiNFO'],
+  'ทำงาน':['Google.Chrome','Microsoft.PowerToys','voidtools.Everything','ShareX.ShareX','Notepad++.Notepad++','SumatraPDF.SumatraPDF','Zoom.Zoom'],
+};
+
+const VENDORS = [
+ {k:'nvapp',name:'NVIDIA App',color:'#76b900',ab:'NV',re:[/^nvidia app/i,/geforce experience/i],url:'https://www.nvidia.com/en-us/software/nvidia-app/',for:s=>gpuIs(s,'nvidia'),why:'ไดรเวอร์การ์ดจอ NVIDIA + ตั้งค่ากราฟิก, Instant Replay'},
+ {k:'amd',name:'AMD Software: Adrenalin',color:'#ed1c24',ab:'AMD',re:[/amd software/i,/radeon software/i],url:'https://www.amd.com/en/support/download/drivers.html',for:s=>gpuIs(s,'amd')||gpuIs(s,'radeon'),why:'ไดรเวอร์การ์ดจอ Radeon + ปรับประสิทธิภาพ'},
+ {k:'intel',name:'Intel Driver & Support Assistant',color:'#0071c5',ab:'IN',re:[/intel.*driver.*support assistant/i],url:'https://www.intel.com/content/www/us/en/support/detect.html',for:s=>/intel/i.test(s.cpu?.name||'')||gpuIs(s,'intel'),why:'อัปเดตไดรเวอร์ชิปเซ็ต/กราฟิก/Wi-Fi ของ Intel'},
+ {k:'driverhub',name:'ASUS DriverHub',color:'#00539b',ab:'AS',re:[/driverhub/i],url:'https://driverhub.asus.com/',for:s=>boardIs(s,'asus'),why:'ดาวน์โหลดไดรเวอร์เมนบอร์ด ASUS ที่ตรงรุ่นอัตโนมัติ'},
+ {k:'armoury',name:'Armoury Crate',color:'#c8102e',ab:'AC',re:[/armoury ?crate/i,/armourycrate/i],url:'https://www.asus.com/supportonly/armoury%20crate/helpdesk_download/',for:s=>boardIs(s,'asus'),why:'ไฟ RGB Aura Sync, พัดลม, อัปเดต BIOS/ไดรเวอร์ ASUS'},
+ {k:'msi',name:'MSI Center',color:'#e60012',ab:'MSI',re:[/msi center/i,/msicenter/i],url:'https://www.msi.com/Landing/MSI-Center',for:s=>boardIs(s,'micro-star')||boardIs(s,'msi'),why:'ควบคุมไฟ Mystic Light, พัดลม, ไดรเวอร์ MSI'},
+ {k:'gcc',name:'GIGABYTE Control Center',color:'#ff6a00',ab:'GB',re:[/gigabyte control center/i],url:'https://www.gigabyte.com/Support/Consumer/Download',for:s=>boardIs(s,'gigabyte'),why:'ไฟ RGB Fusion, พัดลม, อัปเดตไดรเวอร์ GIGABYTE'},
+ {k:'icue',name:'Corsair iCUE',color:'#f2c200',ab:'iC',re:[/icue/i],url:'https://www.corsair.com/us/en/s/downloads',for:()=>false,peri:true,why:'ไฟ RGB, พัดลม, คีย์บอร์ด/เมาส์/หูฟัง Corsair'},
+ {k:'ghub',name:'Logitech G HUB',color:'#00b8fc',ab:'G',re:[/g hub/i],url:'https://www.logitechg.com/innovation/g-hub.html',for:()=>false,peri:true,why:'ตั้งค่าเมาส์/คีย์บอร์ด/หูฟัง Logitech G'},
+ {k:'razer',name:'Razer Synapse',color:'#44d62c',ab:'RZ',re:[/razer synapse/i],url:'https://www.razer.com/synapse-4',for:()=>false,peri:true,why:'ตั้งค่าอุปกรณ์ Razer และ Chroma RGB'},
+ {k:'ssgg',name:'SteelSeries GG',color:'#ff5200',ab:'SS',re:[/steelseries gg/i],url:'https://steelseries.com/gg',for:()=>false,peri:true,why:'ตั้งค่าอุปกรณ์ SteelSeries + Sonar'},
+];
+
+const TOOLS = [
+ {k:'restore',t:'สร้าง Restore Point',d:'จุดคืนค่าระบบ ก่อนปรับแต่งหรือติดตั้งอะไรเยอะ ๆ (Windows สร้างได้วันละครั้ง)',ic:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/>'},
+ {k:'ultimate',t:'Ultimate Performance',d:'เปิดแผนพลังงานประสิทธิภาพสูงสุด เหมาะกับ PC ตั้งโต๊ะ',ic:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'},
+ {k:'balanced',t:'กลับเป็น Balanced',d:'ใช้แผนพลังงานมาตรฐานของ Windows',ic:'<path d="M12 3v18M5 8h14M7 8l-3 7h6zM17 8l-3 7h6z"/>'},
+ {k:'gamemode',t:'เปิด Game Mode',d:'ให้ Windows จัดทรัพยากรให้เกมก่อน',ic:'<rect x="2" y="7" width="20" height="11" rx="4"/><path d="M7 11v3M5.5 12.5h3M15 12h.01M18 13h.01"/>'},
+ {k:'dark',t:'Dark Mode',d:'ปรับธีม Windows และแอปเป็นโหมดมืด',ic:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>'},
+ {k:'ext',t:'แสดงนามสกุลไฟล์',d:'เห็น .exe .zip .pdf ชัด ๆ ปลอดภัยกว่า',ic:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>'},
+ {k:'hidden',t:'แสดงไฟล์ซ่อน',d:'เห็นไฟล์และโฟลเดอร์ที่ถูกซ่อน',ic:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'},
+ {k:'classic',t:'เมนูคลิกขวาแบบเดิม',d:'Windows 11: คืนเมนูคลิกขวาแบบเต็ม (Explorer จะรีสตาร์ต)',ic:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'},
+ {k:'modern',t:'เมนูคลิกขวาแบบ Win11',d:'ย้อนกลับเป็นเมนูใหม่ของ Windows 11',ic:'<rect x="4" y="3" width="16" height="18" rx="4"/><path d="M8 9h8M8 14h5"/>'},
+ {k:'dns',t:'ล้าง DNS Cache',d:'แก้เว็บเข้าไม่ได้ / ปิง DNS ค้าง',ic:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'},
+ {k:'temp',t:'ล้างไฟล์ขยะ TEMP',d:'ลบไฟล์ชั่วคราวที่ไม่ได้ใช้งานแล้ว',ic:'<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15"/>'},
+ {k:'upgrade',t:'อัปเดตทุกโปรแกรม',d:'winget upgrade --all — อัปเดตโปรแกรมที่ติดตั้งไว้ทั้งหมด (อาจใช้เวลานาน)',ic:'<path d="M12 21V9M7 14l5-5 5 5M5 3h14"/>'},
+];
+const LAUNCH = [
+ ['update','Windows Update','อัปเดตระบบ'],['devmgmt','Device Manager','ดูไดรเวอร์อุปกรณ์'],['taskmgr','Task Manager','ดูโปรเซส'],
+ ['startup','Startup Apps','โปรแกรมเปิดพร้อมเครื่อง'],['apps','Apps & Features','ถอนโปรแกรม'],['display','Display','ความละเอียด/รีเฟรชเรต'],
+ ['sound','Sound','อุปกรณ์เสียง'],['power','Power Options','แผนพลังงาน'],['network','Network','การ์ดเครือข่าย'],
+ ['diskmgmt','Disk Management','จัดการพาร์ทิชัน'],['cleanmgr','Disk Cleanup','ล้างดิสก์'],['msinfo','System Info','ข้อมูลระบบ'],
+];
+
+const TOS_HTML = `
+<h5>1. การแจกจ่าย</h5>RifleX Essentials แจกฟรี ห้ามนำไปขายหรือแนบมัลแวร์แล้วแจกต่อ
+<h5>2. ไม่มีการรับประกัน</h5>ซอฟต์แวร์ให้มา “ตามสภาพ” (AS IS) ผู้พัฒนาไม่รับผิดชอบต่อความเสียหายใด ๆ ต่อเครื่อง ข้อมูล หรือซอฟต์แวร์อื่น ที่เกิดจากการใช้งาน ผู้ใช้ควรสร้าง Restore Point ก่อนปรับแต่ง
+<h5>3. การติดตั้งโปรแกรม</h5>โปรแกรมทั้งหมดดาวน์โหลดจากแหล่งทางการผ่าน Windows Package Manager (winget) หรือเปิดเว็บไซต์ทางการของผู้ผลิต ลิขสิทธิ์และเงื่อนไขของแต่ละโปรแกรมเป็นของเจ้าของ เมื่อกดติดตั้ง ถือว่าคุณยอมรับข้อตกลงของโปรแกรมนั้น ๆ
+<h5>4. ความเป็นส่วนตัว</h5>ข้อมูลฮาร์ดแวร์ที่สแกนจะแสดงบนเครื่องคุณเท่านั้น ไม่มีการส่งออก ไม่มีการเก็บสถิติ ไม่มีบัญชีผู้ใช้
+<h5>5. การปรับแต่งระบบ</h5>เครื่องมือปรับแต่งจะเปลี่ยนค่าของ Windows ตามที่ระบุบนปุ่มเท่านั้น และทำงานเมื่อผู้ใช้กดเองเท่านั้น
+<h5>6. ปุ่มทำลายตัวเอง</h5>เมื่อผู้ใช้ยืนยันเอง โปรแกรมจะลบไฟล์ของตัวเอง โฟลเดอร์ข้อมูล ค่าใน Registry และร่องรอยที่ Windows บันทึกเกี่ยวกับตัวโปรแกรม การลบนี้ย้อนกลับไม่ได้ และจะไม่ลบโปรแกรมอื่นที่ติดตั้งไว้หรือย้อนการตั้งค่าที่ปรับไปแล้ว
+<h5>7. การยอมรับ</h5>การกด “ยอมรับ” หรือใช้งานโปรแกรมต่อ ถือว่าคุณยอมรับข้อตกลงนี้ทั้งหมด`;
+
+/* ─────────── state ─────────── */
+const S = {scan:null, sel:new Set(), queue:new Map(), installing:false, winget:null, view:'home', cat:'all', q:''};
+const installedRe = re => (S.scan?.apps||[]).find(a => re.test(a.n));
+const isInstalled = app => !!installedRe(app.re);
+const gpuIs = (s,v) => (s.gpus||[]).some(g => new RegExp(v,'i').test(g.name+' '+g.vendor));
+const boardIs = (s,v) => new RegExp(v,'i').test((s.board?.maker||'')+' '+(s.board?.product||''));
+
+const HUES = ['#2f7cf6','#12b886','#f59f00','#e64980','#7950f2','#15aabf','#fd7e14','#40c057','#be4bdb','#4c6ef5'];
+const hue = s => HUES[[...s].reduce((a,c)=>a+c.charCodeAt(0),0)%HUES.length];
+const mono = n => n.replace(/[^A-Za-z0-9+]/g,' ').trim().split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase();
+const gb = b => Number(b)/1073741824;
+const fmtSize = b => { const g = gb(b); return g >= 1000 ? (g/1024).toFixed(g>=10240?0:1)+' TB' : Math.round(g)+' GB'; };
+const fmtDate = d => d && d.length>=8 ? `${d.slice(6,8)}/${d.slice(4,6)}/${d.slice(0,4)}` : '—';
+const nvVer = d => { const p=(d||'').split('.'); if(p.length<4) return d; const s=(p[2]+p[3]).slice(-5); return s.slice(0,3)+'.'+s.slice(3); };
+const ddr = t => ({20:'DDR',21:'DDR2',24:'DDR3',26:'DDR4',34:'DDR5',30:'LPDDR4',35:'LPDDR5'})[Number(t)] || '';
+const maker = m => (m||'').replace(/^ASUSTeK.*$/i,'ASUS').replace(/^Micro-Star.*$/i,'MSI').replace(/^Gigabyte.*$/i,'GIGABYTE').replace(/^ASRock.*$/i,'ASRock');
+const ico = p => `<svg viewBox="0 0 24 24">${p}</svg>`;
+
+/* ─────────── navigation ─────────── */
+const META = {
+  home:['เครื่องของฉัน','ข้อมูลฮาร์ดแวร์ที่สแกนได้จากเครื่องนี้'],
+  vendor:['ไดรเวอร์ & ฮาร์ดแวร์','ตรวจหาโปรแกรมของผู้ผลิตที่ติดตั้งอยู่ และแนะนำตัวที่ควรมีตามฮาร์ดแวร์ของคุณ'],
+  apps:['โปรแกรมพื้นฐาน','เลือกโปรแกรมที่ต้องการ แล้วติดตั้งทีเดียวทั้งหมดแบบเงียบ ๆ ผ่าน winget'],
+  tools:['เครื่องมือ','ปรับแต่ง Windows หลังลงใหม่ และทางลัดไปยังเครื่องมือระบบ'],
+  about:['TOS & ทำลายตัวเอง','ข้อตกลงการใช้งาน และการลบโปรแกรมออกจากเครื่องแบบไม่เหลือร่องรอย'],
+};
+function go(v){
+  if(S.view===v) return;
+  S.view=v;
+  $$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  movePill();
+  const [t,s]=META[v]; $('#title').textContent=t; $('#subtitle').textContent=s;
+  $$('.view').forEach(x=>x.classList.remove('on'));
+  const el=$('#v-'+v); void el.offsetWidth; el.classList.add('on');
+  $('#scroll').scrollTop=0;
+  renderTopAct();
+  updateBar();
+}
+function movePill(){ const b=$('#nav button.on'); if(b) $('#pill').style.transform=`translateY(${b.offsetTop}px)`; }
+$$('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+
+function renderTopAct(){
+  const t=$('#topact');
+  if(S.view==='home'||S.view==='vendor') t.innerHTML=`<button class="btn" id="rescan">${ico('<path d="M21 12a9 9 0 1 1-2.6-6.4L21 8"/><path d="M21 3v5h-5"/>')}สแกนใหม่</button>`;
+  else if(S.view==='apps') t.innerHTML=`<button class="btn" id="openQ">${ico('<path d="M4 6h16M4 12h16M4 18h10"/>')}คิวการติดตั้ง</button>`;
+  else t.innerHTML='';
+  const r=$('#rescan'); if(r) r.onclick=()=>{ startScan(); };
+  const q=$('#openQ'); if(q) q.onclick=()=>$('#drawer').classList.add('show');
+}
+
+/* ─────────── scan / home ─────────── */
+function startScan(){
+  S.scan=null; renderHome(); renderVendor(); renderApps();
+  const r=$('#rescan svg'); if(r) r.classList.add('spin');
+  send('scan');
+}
+function skeleton(){
+  const sk=w=>`<span class="sk" style="width:${w}%"></span>`;
+  return `<div class="card hero rise"><div><div class="eyebrow">กำลังสแกน…</div><div style="margin:14px 0 10px">${sk(55)}</div>${sk(35)}</div><div class="pills">${'<div class="sp">'+sk(70)+'<div style="height:8px"></div>'+sk(40)+'</div>'.repeat(1)}</div></div>
+  <div class="grid g3" style="margin-top:16px">${[0,1,2,3,4,5].map(i=>`<div class="card rise" style="--i:${i+1}">${sk(40)}<div style="height:18px"></div>${sk(85)}<div style="height:10px"></div>${sk(60)}<div style="height:22px"></div>${sk(100)}<div style="height:10px"></div>${sk(90)}</div>`).join('')}</div>`;
+}
+function renderHome(){
+  const el=$('#home');
+  const s=S.scan;
+  if(!s){ el.innerHTML=skeleton(); return; }
+  const modSum=s.ram.modules.reduce((a,m)=>a+Number(m.cap||0),0);
+  const totalGB=gb(modSum||s.ram.total), vram=Math.max(0,...s.gpus.map(g=>gb(g.vram)));
+  const store=s.disks.reduce((a,d)=>a+Number(d.size||0),0);
+  const usedPct=Math.round((1-Number(s.ram.avail)/Number(s.ram.total))*100);
+  const board=[maker(s.board.maker),s.board.product].filter(Boolean).join(' ');
+  const type=ddr(s.ram.modules[0]?.type);
+  const speed=Math.max(0,...s.ram.modules.map(m=>Number(m.cfg||m.speed||0)));
+  el.innerHTML=`
+  <div class="card hero rise">
+    <div style="position:relative;z-index:1">
+      <div class="eyebrow">${esc(s.os.pc||'PC')}</div>
+      <h2>${esc(board||s.cpu.name||'เครื่องของคุณ')}</h2>
+      <div class="sub">${esc(s.os.name||'Windows')} ${esc(s.os.release||'')} · Build ${esc(s.os.build||'')} · ${esc(s.os.arch||'')}</div>
+    </div>
+    <div class="pills">
+      <div class="sp"><b data-count="${s.cpu.cores}">0</b><span>คอร์ / ${esc(s.cpu.threads)} เธรด</span></div>
+      <div class="sp"><b><span data-count="${Math.round(totalGB)}">0</span><small>GB</small></b><span>แรม ${esc(type)}</span></div>
+      <div class="sp"><b><span data-count="${Math.round(vram)}">0</span><small>GB</small></b><span>VRAM</span></div>
+      <div class="sp"><b>${store?fmtSize(store).replace(/ (\w+)$/,'<small>$1</small>'):'—'}</b><span>พื้นที่ ${s.disks.length} ไดรฟ์</span></div>
+    </div>
+  </div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card rise" style="--i:1">
+      <h3><span class="ic">${ico('<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>')}</span>CPU</h3>
+      <div class="big">${esc(s.cpu.name)}</div>
+      <dl class="kv"><dt>คอร์ / เธรด</dt><dd>${esc(s.cpu.cores)} / ${esc(s.cpu.threads)}</dd><dt>สัญญาณนาฬิกาพื้นฐาน</dt><dd>${(Number(s.cpu.clock)/1000).toFixed(2)} GHz</dd><dt>ซ็อกเก็ต</dt><dd>${esc(s.cpu.socket||'—')}</dd></dl>
+    </div>
+    ${s.gpus.map((g,i)=>`
+    <div class="card rise" style="--i:${2+i}">
+      <h3><span class="ic">${ico('<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="9" cy="12" r="2.5"/><circle cx="16" cy="12" r="2.5"/><path d="M6 18v3"/>')}</span>GPU${s.gpus.length>1?' '+(i+1):''}</h3>
+      <div class="big">${esc(g.name)}</div>
+      <dl class="kv"><dt>VRAM</dt><dd>${Number(g.vram)?Math.round(gb(g.vram))+' GB':'—'}</dd><dt>ไดรเวอร์</dt><dd>${/nvidia/i.test(g.name)?esc(nvVer(g.driver))+' <span style="color:var(--dim)">('+esc(g.driver)+')</span>':esc(g.driver)}</dd><dt>วันที่ไดรเวอร์</dt><dd>${fmtDate(g.driverDate)}</dd><dt>จอ</dt><dd>${g.w?esc(g.w)+'×'+esc(g.h)+' @ '+esc(g.hz)+' Hz':'—'}</dd></dl>
+    </div>`).join('')}
+    <div class="card rise" style="--i:4">
+      <h3><span class="ic">${ico('<rect x="2" y="7" width="20" height="10" rx="1.5"/><path d="M6 7v10M10 7v10M14 7v10M18 7v10M5 17v3M19 17v3"/>')}</span>หน่วยความจำ</h3>
+      <div class="memrow"><div class="ring" style="--p:0" data-p="${usedPct}"><b>${usedPct}%</b></div>
+        <div><div class="big" style="margin:0">${Math.round(totalGB)} GB ${esc(type)}</div><div class="sub">${speed?speed+' MT/s · ':''}${s.ram.modules.length} แถว · ใช้อยู่ ${usedPct}%</div></div></div>
+      <div class="mods">${s.ram.modules.map(m=>`<div class="mod"><span>${esc(m.slot||'DIMM')} · ${Math.round(gb(m.cap))} GB</span><span>${esc(m.maker)} ${esc(m.part)}</span></div>`).join('')}</div>
+    </div>
+    <div class="card rise" style="--i:5">
+      <h3><span class="ic">${ico('<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="5" height="5"/><path d="M15 7h2M15 10h2M7 15h10M7 18h6"/>')}</span>เมนบอร์ด</h3>
+      <div class="big">${esc(s.board.product||'—')}</div><div class="sub">${esc(s.board.maker)}</div>
+      <dl class="kv"><dt>BIOS</dt><dd>${esc(s.board.bios||'—')}</dd><dt>วันที่ BIOS</dt><dd>${fmtDate(s.board.biosDate)}</dd></dl>
+    </div>
+    <div class="card rise" style="--i:6">
+      <h3><span class="ic">${ico('<ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>')}</span>ที่เก็บข้อมูล</h3>
+      <div style="margin-top:8px">${s.disks.map(d=>{const bus={17:'NVMe',11:'SATA',7:'USB',8:'RAID'}[d.bus]||'';const med={4:'SSD',3:'HDD'}[d.media]||'';return `<div class="disk"><span class="tag ${bus==='NVMe'?'g':''}">${bus||med||'DISK'}</span><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(d.name)}</span><span class="sub" style="font-family:var(--mono)">${fmtSize(d.size)}</span></div>`}).join('')||'<div class="sub">—</div>'}</div>
+    </div>
+  </div>`;
+  requestAnimationFrame(()=>{
+    $$('[data-count]',el).forEach(countUp);
+    $$('.ring',el).forEach(r=>setTimeout(()=>r.style.setProperty('--p',r.dataset.p),150));
+  });
+}
+function countUp(n){
+  const to=Number(n.dataset.count)||0, t0=performance.now(), d=1100;
+  const step=t=>{const k=Math.min(1,(t-t0)/d), e=1-Math.pow(1-k,4); n.textContent=Math.round(to*e); if(k<1) requestAnimationFrame(step);};
+  requestAnimationFrame(step);
+}
+
+/* ─────────── vendor ─────────── */
+function renderVendor(){
+  const el=$('#vendor'), s=S.scan;
+  if(!s){ el.innerHTML=`<div class="grid g3">${[0,1,2,3,4,5].map(i=>`<div class="card rise" style="--i:${i}"><span class="sk" style="width:50%"></span><div style="height:16px"></div><span class="sk" style="width:90%"></span><div style="height:10px"></div><span class="sk" style="width:70%"></span></div>`).join('')}</div>`; return; }
+  const rows=VENDORS.map(v=>{
+    const hit=v.re.map(r=>installedRe(r)).find(Boolean);
+    const rec=v.for(s);
+    return {...v,hit,rec};
+  });
+  const main=rows.filter(r=>!r.peri&&(r.rec||r.hit)), peri=rows.filter(r=>r.peri), other=rows.filter(r=>!r.peri&&!r.rec&&!r.hit);
+  const need=rows.filter(r=>r.rec&&!r.hit).length;
+  const b=$('#vbadge'); b.hidden=!need; b.textContent=need;
+  const card=(r,i)=>{
+    const st=r.hit?`<span class="chip ok"><i class="dot ok"></i>ติดตั้งแล้ว${r.hit.v?' · v'+esc(r.hit.v):''}</span>`:r.rec?`<span class="chip rec"><i class="dot bad"></i>แนะนำให้ติดตั้ง</span>`:`<span class="chip">ไม่พบ</span>`;
+    return `<div class="card vend rise ${r.hit?'inst':r.rec?'recd':''}" style="--i:${i}">
+      <div class="head"><div class="logo" style="background:linear-gradient(135deg,${r.color},${r.color}aa)">${r.ab}</div><div><div class="name">${esc(r.name)}</div>${st}</div></div>
+      <div class="why">${esc(r.why)}${r.rec&&!r.hit?'<br><span style="color:var(--warn)">ตรวจพบฮาร์ดแวร์ที่รองรับในเครื่องนี้</span>':''}</div>
+      <div class="row"><span class="sub" style="font-size:11.5px">เว็บไซต์ทางการ</span><button class="btn sm ${r.rec&&!r.hit?'pri':''}" data-open="${r.url}">${r.hit?'เปิดหน้าเว็บ':'ดาวน์โหลด'} ${ico('<path d="M7 17L17 7M9 7h8v8"/>')}</button></div>
+    </div>`;
+  };
+  let i=0;
+  el.innerHTML=`
+   <div class="section-t">ตรงกับฮาร์ดแวร์ของคุณ <small>${esc([s.board.maker, s.gpus.map(g=>g.name).join(', ')].filter(Boolean).join(' · '))}</small></div>
+   <div class="grid g3">${main.map(r=>card(r,i++)).join('')||'<div class="sub">ไม่พบซอฟต์แวร์ผู้ผลิตที่ตรงกับฮาร์ดแวร์</div>'}</div>
+   <div class="section-t">อุปกรณ์เสริม & RGB <small>ตรวจจากโปรแกรมที่ติดตั้งอยู่</small></div>
+   <div class="grid g3">${peri.map(r=>card(r,i++)).join('')}</div>
+   ${other.length?`<div class="section-t">ผู้ผลิตอื่น <small>ไม่ตรงกับเครื่องนี้</small></div><div class="grid g3">${other.map(r=>card(r,i++)).join('')}</div>`:''}`;
+}
+
+/* ─────────── apps ─────────── */
+function renderCats(){
+  $('#cats').innerHTML=Object.entries(CATS).map(([k,v])=>`<button class="fchip ${S.cat===k?'on':''}" data-cat="${k}">${v}</button>`).join('');
+  $('#presets').innerHTML=Object.keys(PRESETS).map(p=>`<button class="btn sm" data-preset="${p}">+ ชุด${p}</button>`).join('');
+}
+function renderApps(){
+  const q=S.q.toLowerCase();
+  const list=APPS.filter(a=>(S.cat==='all'||a.cat===S.cat)&&(!q||(a.name+' '+a.desc+' '+a.id).toLowerCase().includes(q)));
+  $('#applist').innerHTML=list.map((a,i)=>{
+    const has=S.scan&&isInstalled(a);
+    return `<button class="app-t ${S.sel.has(a.id)?'sel':''} ${has?'has':''}" data-id="${esc(a.id)}" style="--i:${i}">
+      <span class="mono" style="background:linear-gradient(135deg,${hue(a.id)},${hue(a.id)}99)">${esc(mono(a.name))}</span>
+      <span class="t"><b>${esc(a.name)}</b><small>${esc(a.desc)}</small></span>
+      ${has?'<span class="ins">ติดตั้งแล้ว</span>':''}
+      <span class="check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>
+    </button>`;
+  }).join('')||'<div class="empty">ไม่พบโปรแกรมที่ค้นหา</div>';
+}
+function updateBar(){
+  const n=S.sel.size;
+  $('#selN').textContent=n;
+  $('#bar').classList.toggle('show',S.view==='apps'&&n>0);
+  $('#installBtn').disabled=S.installing||S.winget===false;
+}
+$('#applist').addEventListener('click',e=>{
+  const t=e.target.closest('.app-t'); if(!t) return;
+  const id=t.dataset.id;
+  S.sel.has(id)?S.sel.delete(id):S.sel.add(id);
+  t.classList.toggle('sel',S.sel.has(id));
+  updateBar();
+});
+$('#cats').addEventListener('click',e=>{const b=e.target.closest('[data-cat]'); if(!b) return; S.cat=b.dataset.cat; renderCats(); renderApps();});
+$('#presets').addEventListener('click',e=>{
+  const b=e.target.closest('[data-preset]'); if(!b) return;
+  PRESETS[b.dataset.preset].forEach(id=>{ const a=APPS.find(x=>x.id===id); if(a&&!(S.scan&&isInstalled(a))) S.sel.add(id); });
+  renderApps(); updateBar(); toast(`เพิ่มชุด${b.dataset.preset}แล้ว (ข้ามตัวที่ติดตั้งแล้ว)`,'ok');
+});
+$('#q').addEventListener('input',e=>{S.q=e.target.value; renderApps();});
+$('#clearSel').onclick=()=>{S.sel.clear(); renderApps(); updateBar();};
+$('#closeDrawer').onclick=()=>$('#drawer').classList.remove('show');
+$('#installBtn').onclick=()=>{
+  if(!S.sel.size||S.installing) return;
+  const ids=[...S.sel];
+  S.queue=new Map(ids.map(id=>[id,{state:'queued',msg:''}]));
+  S.installing=true; S.sel.clear(); renderApps(); updateBar(); renderQueue();
+  $('#drawer').classList.add('show');
+  send('install|'+ids.join(','));
+};
+function renderQueue(){
+  const items=[...S.queue.entries()];
+  const lab={queued:'รอคิว',running:'กำลังติดตั้ง',done:'สำเร็จ',already:'มีอยู่แล้ว',fail:'ล้มเหลว'};
+  $('#qlist').innerHTML=items.map(([id,q])=>{const a=APPS.find(x=>x.id===id)||{name:id};return `
+    <div class="qi ${q.state}"><span class="mono" style="background:linear-gradient(135deg,${hue(id)},${hue(id)}99)">${esc(mono(a.name))}</span>
+    <div><b>${esc(a.name)}</b><small title="${esc(q.msg)}">${esc(q.state==='fail'?(q.code+' '+(q.msg||'')):id)}</small></div>
+    <span class="st ${q.state}">${lab[q.state]}</span><div class="lane"><i></i></div></div>`}).join('')||'<div class="empty">ยังไม่มีคิว</div>';
+  const fin=items.filter(([,q])=>['done','already','fail'].includes(q.state)).length;
+  $('#qbar').style.width=(items.length?fin/items.length*100:0)+'%';
+  const ok=items.filter(([,q])=>q.state==='done'||q.state==='already').length, bad=items.filter(([,q])=>q.state==='fail').length;
+  $('#qsum').textContent=items.length?`${fin}/${items.length} เสร็จ · สำเร็จ ${ok}${bad?' · ล้มเหลว '+bad:''}`:'—';
+}
+
+/* ─────────── tools ─────────── */
+function renderTools(){
+  $('#tools').innerHTML=`
+   <div class="section-t">ปรับแต่งด่วน <small>ทำงานเมื่อคุณกดเท่านั้น</small></div>
+   <div class="grid g3">${TOOLS.map((t,i)=>`<div class="card tool rise" style="--i:${i}">
+      <div class="ti"><i>${ico(t.ic)}</i><b>${t.t}</b></div><p>${t.d}</p>
+      <div class="row"><span class="res" id="res-${t.k}"></span><button class="btn sm" data-tool="${t.k}">เรียกใช้</button></div></div>`).join('')}</div>
+   <div class="section-t">เครื่องมือ Windows <small>เปิดหน้าตั้งค่า/เครื่องมือระบบ</small></div>
+   <div class="grid g3">${LAUNCH.map(([k,t,d],i)=>`<button class="launch rise" style="--i:${i}" data-launch="${k}">${ico('<path d="M7 17L17 7M9 7h8v8"/>')}<div><span>${t}</span><small>${d}</small></div></button>`).join('')}</div>`;
+}
+$('#tools').addEventListener('click',e=>{
+  const b=e.target.closest('[data-tool]');
+  if(b){ b.disabled=true; b.innerHTML=`<svg class="spin" viewBox="0 0 24 24" style="width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2.2"><path d="M21 12a9 9 0 1 1-6.2-8.6"/></svg>กำลังทำงาน`; $('#res-'+b.dataset.tool).textContent=''; send('tool|'+b.dataset.tool); return; }
+  const l=e.target.closest('[data-launch]'); if(l) send('launch|'+l.dataset.launch);
+});
+
+/* ─────────── generic links ─────────── */
+document.addEventListener('click',e=>{ const o=e.target.closest('[data-open]'); if(o){ send('open|'+o.dataset.open); toast('เปิดเว็บไซต์ทางการในเบราว์เซอร์','ok'); } });
+
+/* ─────────── toasts ─────────── */
+function toast(msg,kind='ok',detail=''){
+  const t=document.createElement('div'); t.className='toast';
+  t.innerHTML=`<i class="dot ${kind==='ok'?'ok':'bad'}"></i><div>${esc(msg)}${detail?`<pre>${esc(detail)}</pre>`:''}</div>`;
+  $('#toasts').appendChild(t);
+  setTimeout(()=>{t.classList.add('out'); setTimeout(()=>t.remove(),400);}, detail?6000:3200);
+}
+
+/* ─────────── TOS / destruct ─────────── */
+$('#tosA').innerHTML=TOS_HTML; $('#tosM').innerHTML=TOS_HTML;
+$('#tosYes').onclick=()=>{ send('tos'); $('#tosModal').classList.remove('show'); startScan(); };
+$('#tosNo').onclick=()=>send('quit');
+let agreed=false;
+$('#agree').onclick=()=>{ agreed=!agreed; $('#agree').classList.toggle('on',agreed); armHold(); };
+$('#confirmIn').addEventListener('input',e=>{ e.target.value=e.target.value.toUpperCase(); armHold(); });
+function armHold(){ $('#hold').disabled=!(agreed&&$('#confirmIn').value==='DELETE'); }
+(()=>{
+  const h=$('#hold'); let raf=0,t0=0,done=false;
+  const reset=()=>{ if(done) return; cancelAnimationFrame(raf); h.style.setProperty('--h',0); h.classList.remove('go'); $('#holdT').textContent='กดค้างไว้ 2 วินาทีเพื่อทำลายตัวเอง'; };
+  h.addEventListener('pointerdown',()=>{
+    if(h.disabled) return; t0=performance.now(); h.classList.add('go'); $('#holdT').textContent='ปล่อยเพื่อยกเลิก…';
+    const step=t=>{ const k=Math.min(1,(t-t0)/2000); h.style.setProperty('--h',k); if(k<1) raf=requestAnimationFrame(step); else { done=true; destruct(); } };
+    raf=requestAnimationFrame(step);
+  });
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>h.addEventListener(ev,reset));
+})();
+function destruct(){
+  $('#holdT').textContent='กำลังทำลายตัวเอง…';
+  dust();
+  setTimeout(()=>{ $('#app').classList.add('gone'); $('#bye').classList.add('show'); },250);
+  setTimeout(()=>send('destruct|CONFIRMED'),2100);
+}
+function dust(){
+  const c=$('#fx'), x=c.getContext('2d'), W=c.width=innerWidth*devicePixelRatio, H=c.height=innerHeight*devicePixelRatio;
+  const P=[...Array(900)].map(()=>({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.3)*3,vy:-Math.random()*2.4-.3,r:Math.random()*2.2+.4,a:1,c:Math.random()<.5?'124,245,200':'106,168,255'}));
+  const t0=performance.now();
+  const f=t=>{ const k=(t-t0)/2200; x.clearRect(0,0,W,H);
+    for(const p of P){ p.x+=p.vx*devicePixelRatio; p.y+=p.vy*devicePixelRatio; p.vx*=1.01; p.a=Math.max(0,1-k*(.6+p.r/4)); x.fillStyle=`rgba(${p.c},${p.a})`; x.beginPath(); x.arc(p.x,p.y,p.r*devicePixelRatio,0,7); x.fill(); }
+    if(k<1.4) requestAnimationFrame(f); };
+  requestAnimationFrame(f);
+}
+
+/* ─────────── host messages ─────────── */
+function onHost(m){
+  switch(m.type){
+  case 'state':
+    $('#dAdmin').className='dot '+(m.admin?'ok':'bad'); $('#tAdmin').textContent=m.admin?'ทำงานด้วยสิทธิ์ผู้ดูแล':'ไม่มีสิทธิ์ผู้ดูแล';
+    $('#ver').textContent='v'+m.version+' · ฟรี';
+    if(m.tos) startScan(); else $('#tosModal').classList.add('show');
+    break;
+  case 'winget':
+    S.winget=m.ok; $('#dWinget').className='dot '+(m.ok?'ok':'bad');
+    $('#tWinget').textContent=m.ok?'winget '+m.ver:'ไม่พบ winget';
+    $('#wgBanner').hidden=m.ok; updateBar();
+    break;
+  case 'scan':
+    S.scan=m; renderHome(); renderVendor(); renderApps();
+    $$('#rescan svg').forEach(s=>s.classList.remove('spin'));
+    break;
+  case 'install':{
+    S.queue.set(m.id,{state:m.state,code:m.code||'',msg:m.msg||''});
+    renderQueue();
+    if(m.state==='fail'){ const a=APPS.find(x=>x.id===m.id); toast(`ติดตั้ง ${a?a.name:m.id} ไม่สำเร็จ`,'bad',m.msg); }
+    break;}
+  case 'installEnd':
+    S.installing=false; updateBar();
+    toast('ติดตั้งเสร็จสิ้น','ok');
+    send('scan');
+    break;
+  case 'tool':{
+    const b=$(`[data-tool="${m.key}"]`); if(b){ b.disabled=false; b.textContent='เรียกใช้'; }
+    const r=$('#res-'+m.key); if(r){ r.textContent=m.ok?'✓ เสร็จแล้ว':'✕ ไม่สำเร็จ'; r.className='res '+(m.ok?'ok':'bad'); }
+    const t=TOOLS.find(x=>x.k===m.key);
+    toast((t?t.t:m.key)+(m.ok?' — เสร็จแล้ว':' — ไม่สำเร็จ'),m.ok?'ok':'bad',m.out);
+    break;}
+  }
+}
+if(host) host.addEventListener('message',e=>onHost(e.data));
+
+/* ─────────── browser preview mock (no WebView2 host) ─────────── */
+const Mock={
+  handle(m){
+    const [cmd,arg]=m.split('|');
+    const reply=(o,d=300)=>setTimeout(()=>onHost(o),d);
+    if(cmd==='ready'){ reply({type:'state',tos:false,admin:true,version:'1.0.0'},50); reply({type:'winget',ok:true,ver:'v1.9.25200'},600); }
+    if(cmd==='scan') reply({type:'scan',
+      cpu:{name:'AMD Ryzen 7 7800X3D 8-Core Processor',cores:'8',threads:'16',clock:'4201',socket:'AM5'},
+      gpus:[{name:'NVIDIA GeForce RTX 5060 Ti',vendor:'NVIDIA',driver:'32.0.15.7680',driverDate:'20251115',vram:String(8*1073741824),w:'2560',h:'1440',hz:'165'}],
+      ram:{total:String(31.2*1073741824),avail:String(19.4*1073741824),modules:[{cap:String(16*1073741824),speed:'6000',cfg:'6000',maker:'G Skill',part:'F5-6000J3038F16G',type:'34',slot:'DIMM_A2'},{cap:String(16*1073741824),speed:'6000',cfg:'6000',maker:'G Skill',part:'F5-6000J3038F16G',type:'34',slot:'DIMM_B2'}]},
+      board:{maker:'ASUSTeK COMPUTER INC.',product:'ROG STRIX B650-A GAMING WIFI',bios:'3263',biosDate:'20250918'},
+      os:{name:'Microsoft Windows 11 Pro',build:'26100',arch:'64-bit',release:'24H2',pc:'DESKTOP-RIFLEX'},
+      disks:[{name:'Samsung SSD 990 PRO 1TB',media:'4',bus:'17',size:String(1000204886016)},{name:'WD Blue SN580 2TB',media:'4',bus:'17',size:String(2000398934016)}],
+      apps:[{n:'Google Chrome',v:'131.0',p:'Google'},{n:'Steam',v:'2.10',p:'Valve'},{n:'NVIDIA App',v:'11.0.1.163',p:'NVIDIA'},{n:'iCUE',v:'5.20',p:'Corsair'},{n:'7-Zip 24.08 (x64)',v:'24.08',p:'Igor Pavlov'}]},1400);
+    if(cmd==='install'){ const ids=arg.split(','); let t=400; ids.forEach(id=>{ reply({type:'install',id,state:'running'},t); t+=1400; reply({type:'install',id,state:Math.random()<.12?'fail':'done',code:'0x8A150011',msg:'Installer failed'},t); }); reply({type:'installEnd'},t+200); }
+    if(cmd==='tool') reply({type:'tool',key:arg,ok:true,out:'OK'},900);
+    if(cmd==='destruct') setTimeout(()=>document.body.innerHTML='',600);
+  }
+};
+
+/* ─────────── boot ─────────── */
+renderCats(); renderApps(); renderTools(); renderHome(); renderVendor(); renderTopAct();
+addEventListener('resize',movePill);
+document.fonts && document.fonts.ready.then(movePill);
+movePill();
+send('ready');
+</script>
+</body>
+</html>
