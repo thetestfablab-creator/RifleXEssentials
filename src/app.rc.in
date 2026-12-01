@@ -5,8 +5,8 @@ IDI_APP ICON   "@APP_ICON@"
 IDR_UI  RCDATA "@UI_HTML@"
 
 VS_VERSION_INFO VERSIONINFO
- FILEVERSION 1,0,0,0
- PRODUCTVERSION 1,0,0,0
+ FILEVERSION @APP_VERSION_COMMA@
+ PRODUCTVERSION @APP_VERSION_COMMA@
  FILEOS 0x40004
  FILETYPE 0x1
 BEGIN
@@ -16,9 +16,9 @@ BEGIN
     BEGIN
       VALUE "CompanyName", "RifleX"
       VALUE "FileDescription", "RifleX Essentials - Windows post-install toolkit"
-      VALUE "FileVersion", "1.0.0"
+      VALUE "FileVersion", "@APP_VERSION@"
       VALUE "ProductName", "RifleX Essentials"
-      VALUE "ProductVersion", "1.0.0"
+      VALUE "ProductVersion", "@APP_VERSION@"
       VALUE "OriginalFilename", "RifleXEssentials.exe"
       VALUE "LegalCopyright", "Free software - provided as is"
     END
