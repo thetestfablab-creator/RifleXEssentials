@@ -1,3 +1,5 @@
+# The UAC level comes only from src/app.manifest; stop the linker adding its own asInvoker entry
+target_link_options(RifleXEssentials PRIVATE /MANIFESTUAC:NO)
 cmake_minimum_required(VERSION 3.20)
 project(RifleXEssentials LANGUAGES CXX RC)
 
