@@ -352,7 +352,7 @@ html,body{min-width:0}
       <button data-v="vendor"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg><span class="lbl">ไดรเวอร์ & ฮาร์ดแวร์</span><span class="badge" id="vbadge" hidden>0</span></button>
       <button data-v="apps"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg><span class="lbl">โปรแกรมพื้นฐาน</span></button>
       <button data-v="tools"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg><span class="lbl">เครื่องมือ</span></button>
-      <button data-v="reinstall"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 8v5M9.5 11l2.5 2.5 2.5-2.5"/></svg><span class="lbl">ลง Windows ใหม่</span></button>
+      <button data-v="reinstall"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 8v5M9.5 11l2.5 2.5 2.5-2.5"/></svg><span class="lbl">สำรองไดรเวอร์</span></button>
       <button data-v="about"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M12 9v4M12 16h.01"/></svg><span class="lbl">TOS & ทำลายตัวเอง</span></button>
     </nav>
     <div class="foot">
@@ -404,11 +404,10 @@ html,body{min-width:0}
           </div>
           <div class="card danger rise" style="--i:1">
             <h3><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6"/></svg></span>ทำลายตัวเอง</h3>
-            <p class="big" style="font-size:18px">ลบ RifleX Essentials ออกจากเครื่องแบบไม่เหลือร่องรอย</p>
+            <p class="big" style="font-size:18px">ลบ RifleX Essentials ออกจากเครื่อง</p>
             <ul>
               <li>ลบไฟล์โปรแกรม (.exe) และโฟลเดอร์ข้อมูล / แคช WebView2</li>
               <li>ลบค่าที่โปรแกรมเก็บไว้ใน Registry</li>
-              <li>ล้างร่องรอยที่ Windows จดไว้เกี่ยวกับตัวโปรแกรม (Prefetch, MuiCache, Recent, ประวัติคำสั่ง PowerShell ที่ใช้เรียกโปรแกรม)</li>
               <li><b style="color:var(--text)">ไม่ลบ</b> โปรแกรมที่คุณติดตั้งไปแล้ว และไม่ย้อนการตั้งค่าที่ปรับไปแล้ว</li>
             </ul>
             <div class="agree" id="agree"><span class="check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span>ฉันอ่านและยอมรับข้อตกลงการใช้งาน (TOS) และเข้าใจว่าการลบนี้ย้อนกลับไม่ได้</span></div>
@@ -459,48 +458,48 @@ const send = m => host ? host.postMessage(m) : Mock.handle(m);
 /* ─────────── catalogue ─────────── */
 const CATS = {all:'ทั้งหมด',browser:'เบราว์เซอร์',runtime:'รันไทม์จำเป็น',util:'ยูทิลิตี้',game:'เกม',media:'มีเดีย',chat:'แชท',monitor:'ตรวจสอบเครื่อง',dev:'นักพัฒนา'};
 const APPS = [
- ['Google.Chrome','Google Chrome','browser',/google chrome/i,'เบราว์เซอร์ยอดนิยม'],
- ['Mozilla.Firefox','Firefox','browser',/mozilla firefox/i,'เร็ว เน้นความเป็นส่วนตัว'],
- ['Brave.Brave','Brave','browser',/^brave/i,'บล็อกโฆษณาในตัว'],
- ['Opera.OperaGX','Opera GX','browser',/opera gx/i,'เบราว์เซอร์สายเกมเมอร์'],
- ['Microsoft.VCRedist.2015+.x64','Visual C++ Redist x64','runtime',/visual c\+\+ 20(15|17|19|22).*(x64|redistributable \(x64)/i,'เกม/โปรแกรมส่วนใหญ่ต้องใช้'],
- ['Microsoft.VCRedist.2015+.x86','Visual C++ Redist x86','runtime',/visual c\+\+ 20(15|17|19|22).*x86/i,'สำหรับโปรแกรม 32-bit'],
- ['Microsoft.DotNet.DesktopRuntime.8','.NET Desktop Runtime 8','runtime',/desktop runtime - 8\./i,'สำหรับแอป .NET'],
- ['Microsoft.DirectX','DirectX End-User Runtime','runtime',/directx/i,'ไลบรารี DX9–11 สำหรับเกมเก่า'],
- ['Oracle.JavaRuntimeEnvironment','Java Runtime 8','runtime',/^java (8|\d+ update)/i,'สำหรับโปรแกรม Java / Minecraft เก่า'],
- ['7zip.7zip','7-Zip','util',/^7-zip/i,'แตกไฟล์ zip/rar/7z ฟรี'],
- ['RARLab.WinRAR','WinRAR','util',/winrar/i,'แตก/บีบอัดไฟล์ RAR'],
- ['voidtools.Everything','Everything','util',/^everything/i,'ค้นหาไฟล์ทั้งเครื่องในพริบตา'],
- ['Microsoft.PowerToys','PowerToys','util',/powertoys/i,'ชุดเครื่องมือเสริม Windows'],
- ['ShareX.ShareX','ShareX','util',/^sharex/i,'แคปจอ / อัดจอ'],
- ['Notepad++.Notepad++','Notepad++','util',/notepad\+\+/i,'แก้ไขข้อความ/โค้ด'],
- ['SumatraPDF.SumatraPDF','SumatraPDF','util',/sumatra/i,'อ่าน PDF เบาหวิว'],
- ['Klocman.BulkCrapUninstaller','Bulk Crap Uninstaller','util',/bulk crap/i,'ถอนโปรแกรมทีละหลายตัว'],
- ['qBittorrent.qBittorrent','qBittorrent','util',/qbittorrent/i,'โหลดทอร์เรนต์ ไม่มีโฆษณา'],
- ['AnyDesk.AnyDesk','AnyDesk','util',/anydesk/i,'รีโมตเครื่องจากระยะไกล'],
- ['Valve.Steam','Steam','game',/^steam$/i,'ร้านเกม PC อันดับ 1'],
- ['EpicGames.EpicGamesLauncher','Epic Games','game',/epic games launcher/i,'เกมฟรีทุกสัปดาห์'],
- ['ElectronicArts.EADesktop','EA app','game',/^ea app|^ea$/i,'เกมค่าย EA'],
- ['Ubisoft.Connect','Ubisoft Connect','game',/ubisoft connect/i,'เกมค่าย Ubisoft'],
- ['Discord.Discord','Discord','game',/^discord$/i,'คุยเสียงกับเพื่อนตอนเล่นเกม'],
- ['Guru3D.Afterburner','MSI Afterburner','game',/afterburner/i,'ดู FPS / โอเวอร์คล็อกการ์ดจอ'],
- ['VideoLAN.VLC','VLC','media',/vlc media player/i,'เล่นวิดีโอได้ทุกไฟล์'],
- ['OBSProject.OBSStudio','OBS Studio','media',/obs studio/i,'สตรีม / อัดจอระดับโปร'],
- ['Spotify.Spotify','Spotify','media',/^spotify/i,'ฟังเพลงสตรีมมิ่ง'],
- ['LINE.LINE','LINE','chat',/^line$/i,'แชทยอดนิยมของคนไทย'],
- ['Telegram.TelegramDesktop','Telegram','chat',/telegram desktop/i,'แชทเร็ว ซิงก์ทุกเครื่อง'],
- ['Zoom.Zoom','Zoom','chat',/^zoom/i,'ประชุมออนไลน์'],
- ['CPUID.CPU-Z','CPU-Z','monitor',/cpu-z/i,'ดูสเปก CPU / RAM ละเอียด'],
- ['TechPowerUp.GPU-Z','GPU-Z','monitor',/gpu-z/i,'ดูสเปกการ์ดจอละเอียด'],
- ['REALiX.HWiNFO','HWiNFO','monitor',/hwinfo/i,'ดูอุณหภูมิ/เซนเซอร์ทุกตัว'],
- ['CrystalDewWorld.CrystalDiskInfo','CrystalDiskInfo','monitor',/crystaldiskinfo/i,'เช็กสุขภาพ SSD/HDD'],
- ['CrystalDewWorld.CrystalDiskMark','CrystalDiskMark','monitor',/crystaldiskmark/i,'วัดความเร็วดิสก์'],
- ['Microsoft.VisualStudioCode','VS Code','dev',/visual studio code/i,'โปรแกรมเขียนโค้ด'],
- ['Git.Git','Git','dev',/^git( version|$)/i,'ระบบจัดการเวอร์ชัน'],
- ['Python.Python.3.12','Python 3.12','dev',/^python 3\.12/i,'ภาษา Python'],
- ['OpenJS.NodeJS.LTS','Node.js LTS','dev',/^node\.js/i,'JavaScript runtime'],
- ['Microsoft.WindowsTerminal','Windows Terminal','dev',/windowsterminal|windows terminal/i,'เทอร์มินัลสมัยใหม่'],
-].map(([id,name,cat,re,desc])=>({id,name,cat,re,desc}));
+ ['Google.Chrome','Google Chrome','browser',/google chrome/i,'เบราว์เซอร์ยอดนิยม','google.com'],
+ ['Mozilla.Firefox','Firefox','browser',/mozilla firefox/i,'เร็ว เน้นความเป็นส่วนตัว','mozilla.org'],
+ ['Brave.Brave','Brave','browser',/^brave/i,'บล็อกโฆษณาในตัว','brave.com'],
+ ['Opera.OperaGX','Opera GX','browser',/opera gx/i,'เบราว์เซอร์สายเกมเมอร์','opera.com'],
+ ['Microsoft.VCRedist.2015+.x64','Visual C++ Redist x64','runtime',/visual c\+\+ 20(15|17|19|22).*(x64|redistributable \(x64)/i,'เกม/โปรแกรมส่วนใหญ่ต้องใช้','microsoft.com'],
+ ['Microsoft.VCRedist.2015+.x86','Visual C++ Redist x86','runtime',/visual c\+\+ 20(15|17|19|22).*x86/i,'สำหรับโปรแกรม 32-bit','microsoft.com'],
+ ['Microsoft.DotNet.DesktopRuntime.8','.NET Desktop Runtime 8','runtime',/desktop runtime - 8\./i,'สำหรับแอป .NET','dotnet.microsoft.com'],
+ ['Microsoft.DirectX','DirectX End-User Runtime','runtime',/directx/i,'ไลบรารี DX9–11 สำหรับเกมเก่า','microsoft.com'],
+ ['Oracle.JavaRuntimeEnvironment','Java Runtime 8','runtime',/^java (8|\d+ update)/i,'สำหรับโปรแกรม Java / Minecraft เก่า','java.com'],
+ ['7zip.7zip','7-Zip','util',/^7-zip/i,'แตกไฟล์ zip/rar/7z ฟรี','7-zip.org'],
+ ['RARLab.WinRAR','WinRAR','util',/winrar/i,'แตก/บีบอัดไฟล์ RAR','win-rar.com'],
+ ['voidtools.Everything','Everything','util',/^everything/i,'ค้นหาไฟล์ทั้งเครื่องในพริบตา','voidtools.com'],
+ ['Microsoft.PowerToys','PowerToys','util',/powertoys/i,'ชุดเครื่องมือเสริม Windows','microsoft.com'],
+ ['ShareX.ShareX','ShareX','util',/^sharex/i,'แคปจอ / อัดจอ','getsharex.com'],
+ ['Notepad++.Notepad++','Notepad++','util',/notepad\+\+/i,'แก้ไขข้อความ/โค้ด','notepad-plus-plus.org'],
+ ['SumatraPDF.SumatraPDF','SumatraPDF','util',/sumatra/i,'อ่าน PDF เบาหวิว','sumatrapdfreader.org'],
+ ['Klocman.BulkCrapUninstaller','Bulk Crap Uninstaller','util',/bulk crap/i,'ถอนโปรแกรมทีละหลายตัว','github.com'],
+ ['qBittorrent.qBittorrent','qBittorrent','util',/qbittorrent/i,'โหลดทอร์เรนต์ ไม่มีโฆษณา','qbittorrent.org'],
+ ['AnyDesk.AnyDesk','AnyDesk','util',/anydesk/i,'รีโมตเครื่องจากระยะไกล','anydesk.com'],
+ ['Valve.Steam','Steam','game',/^steam$/i,'ร้านเกม PC อันดับ 1','steampowered.com'],
+ ['EpicGames.EpicGamesLauncher','Epic Games','game',/epic games launcher/i,'เกมฟรีทุกสัปดาห์','epicgames.com'],
+ ['ElectronicArts.EADesktop','EA app','game',/^ea app|^ea$/i,'เกมค่าย EA','ea.com'],
+ ['Ubisoft.Connect','Ubisoft Connect','game',/ubisoft connect/i,'เกมค่าย Ubisoft','ubisoft.com'],
+ ['Discord.Discord','Discord','game',/^discord$/i,'คุยเสียงกับเพื่อนตอนเล่นเกม','discord.com'],
+ ['Guru3D.Afterburner','MSI Afterburner','game',/afterburner/i,'ดู FPS / โอเวอร์คล็อกการ์ดจอ','msi.com'],
+ ['VideoLAN.VLC','VLC','media',/vlc media player/i,'เล่นวิดีโอได้ทุกไฟล์','videolan.org'],
+ ['OBSProject.OBSStudio','OBS Studio','media',/obs studio/i,'สตรีม / อัดจอระดับโปร','obsproject.com'],
+ ['Spotify.Spotify','Spotify','media',/^spotify/i,'ฟังเพลงสตรีมมิ่ง','spotify.com'],
+ ['LINE.LINE','LINE','chat',/^line$/i,'แชทยอดนิยมของคนไทย','line.me'],
+ ['Telegram.TelegramDesktop','Telegram','chat',/telegram desktop/i,'แชทเร็ว ซิงก์ทุกเครื่อง','telegram.org'],
+ ['Zoom.Zoom','Zoom','chat',/^zoom/i,'ประชุมออนไลน์','zoom.us'],
+ ['CPUID.CPU-Z','CPU-Z','monitor',/cpu-z/i,'ดูสเปก CPU / RAM ละเอียด','cpuid.com'],
+ ['TechPowerUp.GPU-Z','GPU-Z','monitor',/gpu-z/i,'ดูสเปกการ์ดจอละเอียด','techpowerup.com'],
+ ['REALiX.HWiNFO','HWiNFO','monitor',/hwinfo/i,'ดูอุณหภูมิ/เซนเซอร์ทุกตัว','hwinfo.com'],
+ ['CrystalDewWorld.CrystalDiskInfo','CrystalDiskInfo','monitor',/crystaldiskinfo/i,'เช็กสุขภาพ SSD/HDD','crystalmark.info'],
+ ['CrystalDewWorld.CrystalDiskMark','CrystalDiskMark','monitor',/crystaldiskmark/i,'วัดความเร็วดิสก์','crystalmark.info'],
+ ['Microsoft.VisualStudioCode','VS Code','dev',/visual studio code/i,'โปรแกรมเขียนโค้ด','code.visualstudio.com'],
+ ['Git.Git','Git','dev',/^git( version|$)/i,'ระบบจัดการเวอร์ชัน','git-scm.com'],
+ ['Python.Python.3.12','Python 3.12','dev',/^python 3\.12/i,'ภาษา Python','python.org'],
+ ['OpenJS.NodeJS.LTS','Node.js LTS','dev',/^node\.js/i,'JavaScript runtime','nodejs.org'],
+ ['Microsoft.WindowsTerminal','Windows Terminal','dev',/windowsterminal|windows terminal/i,'เทอร์มินัลสมัยใหม่','microsoft.com'],
+].map(([id,name,cat,re,desc,domain])=>({id,name,cat,re,desc,domain}));
 
 const PRESETS = {
   'จำเป็น':['Google.Chrome','7zip.7zip','Microsoft.VCRedist.2015+.x64','Microsoft.VCRedist.2015+.x86','Microsoft.DotNet.DesktopRuntime.8','VideoLAN.VLC','LINE.LINE'],
@@ -554,7 +553,7 @@ const TOS_HTML = `
 
 /* ─────────── state ─────────── */
 const S = {scan:null, sel:new Set(), queue:new Map(), installing:false, winget:null, view:'home', cat:'all', q:'',
-  drives:null, driveSel:'', backup:{state:'idle'}, iso:{state:'idle', path:''}, isoAck:false};
+  drives:null, driveSel:'', backup:{state:'idle'}};
 const installedRe = re => (S.scan?.apps||[]).find(a => re.test(a.n));
 const isInstalled = app => !!installedRe(app.re);
 const gpuIs = (s,v) => (s.gpus||[]).some(g => new RegExp(v,'i').test(g.name+' '+g.vendor));
@@ -577,7 +576,7 @@ const META = {
   vendor:['ไดรเวอร์ & ฮาร์ดแวร์','ตรวจหาโปรแกรมของผู้ผลิตที่ติดตั้งอยู่ และแนะนำตัวที่ควรมีตามฮาร์ดแวร์ของคุณ'],
   apps:['โปรแกรมพื้นฐาน','เลือกโปรแกรมที่ต้องการ แล้วติดตั้งทีเดียวทั้งหมดแบบเงียบ ๆ ผ่าน winget'],
   tools:['เครื่องมือ','ปรับแต่ง Windows หลังลงใหม่ และทางลัดไปยังเครื่องมือระบบ'],
-  reinstall:['ลง Windows ใหม่','สำรองไดรเวอร์ลงไดรฟ์ D แล้วลง Windows ใหม่จากไฟล์ ISO โดยไม่ต้องใช้แฟลชไดรฟ์'],
+  reinstall:['สำรองไดรเวอร์','เก็บไดรเวอร์ของฮาร์ดแวร์ไว้ก่อนลง Windows ใหม่ กู้คืนได้ในคลิกเดียว'],
   about:['TOS & ทำลายตัวเอง','ข้อตกลงการใช้งาน และการลบโปรแกรมออกจากเครื่องแบบไม่เหลือร่องรอย'],
 };
 function go(v){
@@ -719,8 +718,9 @@ function renderApps(){
   const list=APPS.filter(a=>(S.cat==='all'||a.cat===S.cat)&&(!q||(a.name+' '+a.desc+' '+a.id).toLowerCase().includes(q)));
   $('#applist').innerHTML=list.map((a,i)=>{
     const has=S.scan&&isInstalled(a);
+    const g=`linear-gradient(135deg,${hue(a.id)},${hue(a.id)}99)`, init=esc(mono(a.name));
     return `<button class="app-t ${S.sel.has(a.id)?'sel':''} ${has?'has':''}" data-id="${esc(a.id)}" style="--i:${i}">
-      <span class="mono" style="background:linear-gradient(135deg,${hue(a.id)},${hue(a.id)}99)">${esc(mono(a.name))}</span>
+      <span class="mono" style="background:#fff;padding:5px"><img src="https://www.google.com/s2/favicons?sz=64&domain=${esc(a.domain)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain" onerror="var p=this.parentElement;p.style.background='${g}';p.style.padding='0';p.textContent='${init}';"/></span>
       <span class="t"><b>${esc(a.name)}</b><small>${esc(a.desc)}</small></span>
       ${has?'<span class="ins">ติดตั้งแล้ว</span>':''}
       <span class="check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>
@@ -797,22 +797,17 @@ function renderReinstall(){
   }
   const cur=dr.find(d=>d.l===S.driveSel);
   const hasD=dr.some(d=>d.l==='D');
-  const b=S.backup, iso=S.iso, busyB=b.state==='running', busyI=iso.state==='mounting';
+  const b=S.backup, busyB=b.state==='running';
 
   let bNote='';
-  if(S.drives && !hasD) bNote=`<div class="rx-note">ไม่พบไดรฟ์ D: ในเครื่องนี้ — เลือกไดรฟ์อื่นด้านบนได้ (แนะนำให้เป็นคนละไดรฟ์กับ Windows เพราะการลง Windows ใหม่อาจล้างไดรฟ์ C:)</div>`;
-  else if(cur && cur.sys) bNote=`<div class="rx-note bad">ไดรฟ์ ${cur.l}: คือไดรฟ์ที่ลง Windows อยู่ — ถ้าลงใหม่แบบล้างเครื่อง ไฟล์สำรองจะหายด้วย เลือกไดรฟ์อื่นจะปลอดภัยกว่า</div>`;
-  if(b.state==='done') bNote=`<div class="rx-note ok">✓ สำรองไดรเวอร์สำเร็จ ${b.n} ชุด (${bytesFmt(b.size)})<br><span class="rx-path">${esc(b.path)}</span><br>หลังลง Windows เสร็จ เปิดโฟลเดอร์นี้แล้วคลิกขวา <b>Restore-Drivers.bat</b> → Run as administrator<div class="rx-row" style="margin-top:10px"><button class="btn sm" data-folder="${esc(b.path)}">เปิดโฟลเดอร์</button></div></div>`;
+  if(S.drives && !hasD) bNote=`<div class="rx-note">ไม่พบไดรฟ์ D: ในเครื่องนี้ — เลือกไดรฟ์อื่นด้านบนได้ (แนะนำให้เป็นคนละไดรฟ์กับ Windows)</div>`;
+  else if(cur && cur.sys) bNote=`<div class="rx-note bad">ไดรฟ์ ${cur.l}: คือไดรฟ์ที่ลง Windows อยู่ — ถ้าลง Windows ใหม่แบบล้างเครื่อง ไฟล์สำรองจะหายไปด้วย เลือกไดรฟ์อื่นจะปลอดภัยกว่า</div>`;
+  if(b.state==='done') bNote=`<div class="rx-note ok">✓ สำรองไดรเวอร์สำเร็จ ${b.n} ชุด (${bytesFmt(b.size)})<br><span class="rx-path">${esc(b.path)}</span><br>หลังลง Windows ใหม่ เปิดโฟลเดอร์นี้แล้วคลิกขวา <b>Restore-Drivers.bat</b> → Run as administrator<div class="rx-row" style="margin-top:10px"><button class="btn sm" data-folder="${esc(b.path)}">เปิดโฟลเดอร์</button></div></div>`;
   else if(b.state==='fail') bNote=`<div class="rx-note bad">สำรองไม่สำเร็จ: ${esc(b.msg||'ไม่ทราบสาเหตุ')}</div>`;
 
-  let iNote='';
-  if(iso.state==='started') iNote=`<div class="rx-note ok">✓ เปิดตัวติดตั้ง Windows จากไฟล์ ISO แล้ว (${esc(iso.msg)}) — ทำตามขั้นตอนในหน้าต่าง Windows Setup ได้เลย</div>`;
-  else if(iso.state==='fail') iNote=`<div class="rx-note bad">ไม่สำเร็จ: ${esc(iso.msg||'')}</div>`;
-
   el.innerHTML=`
-  <div class="grid g2">
-    <div class="card rise" style="--i:0">
-      <h3><span class="ic">${ico('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>')}</span>ขั้นที่ 1 · สำรองไดรเวอร์</h3>
+    <div class="card rise" style="--i:0;max-width:520px">
+      <h3><span class="ic">${ico('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>')}</span>สำรองไดรเวอร์ก่อนลง Windows ใหม่</h3>
       <p class="big">Backup Driver to Disk D</p>
       <p class="sub">ดึงไดรเวอร์ของฮาร์ดแวร์ที่ติดตั้งไว้ในเครื่อง (การ์ดจอ, LAN, Wi-Fi, เสียง, ชิปเซ็ต ฯลฯ) เก็บไว้ในโฟลเดอร์ <span style="font-family:var(--mono)">DriverBackup</span> พร้อมไฟล์ติดตั้งกลับให้ในคลิกเดียว</p>
       <div class="rx-row">
@@ -821,33 +816,12 @@ function renderReinstall(){
       </div>
       ${bNote}
       <p class="sub" style="margin-top:14px;font-size:12px">สำรองเฉพาะไดรเวอร์ที่ผู้ผลิตติดตั้งเพิ่ม (ไม่รวมไดรเวอร์พื้นฐานที่มากับ Windows อยู่แล้ว) ต้องใช้สิทธิ์ผู้ดูแล และอาจใช้เวลา 1–5 นาที</p>
-    </div>
-
-    <div class="card warn-card rise" style="--i:1">
-      <h3><span class="ic">${ico('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>')}</span>ขั้นที่ 2 · ลง Windows ไม่ใช้แฟลชไดรฟ์</h3>
-      <p class="big">ติดตั้งจากไฟล์ ISO ในเครื่อง</p>
-      <ul class="steps">
-        <li><span><b>ดาวน์โหลดไฟล์ ISO</b> จากเว็บ Microsoft โดยตรง
-          <div class="rx-row" style="margin-top:8px"><button class="btn sm" data-open="https://www.microsoft.com/software-download/windows11">Windows 11</button><button class="btn sm" data-open="https://www.microsoft.com/software-download/windows10ISO">Windows 10</button></div></span></li>
-        <li><span><b>เลือกไฟล์ .iso</b> ที่โหลดมา
-          <div class="rx-row" style="margin-top:8px"><button class="btn sm" id="pickIso" ${busyI?'disabled':''}>${ico('<path d="M3 7h6l2 2h10v10H3z"/>')}เลือกไฟล์ ISO…</button></div>
-          ${iso.path?`<div class="rx-path" style="margin-top:8px">${esc(iso.path)}</div>`:''}</span></li>
-        <li><span><b>เริ่มติดตั้ง</b> — โปรแกรมจะเมานต์ ISO เป็นไดรฟ์เสมือนแล้วเปิด <span style="font-family:var(--mono)">setup.exe</span> ให้ ในหน้าต่าง Windows Setup เลือก <b>“Nothing / ไม่เก็บอะไรเลย”</b> เพื่อลงใหม่แบบสะอาด</span></li>
-      </ul>
-      <div class="agree ${S.isoAck?'on':''}" id="isoAck"><span class="check"><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span><span>ฉันสำรองไฟล์สำคัญและไดรเวอร์แล้ว และเข้าใจว่าถ้าเลือกไม่เก็บอะไรเลย ข้อมูลในไดรฟ์ C: จะถูกลบ</span></div>
-      <div class="rx-row" style="margin-top:4px"><button class="btn pri" id="startSetup" ${(!iso.path||!S.isoAck||busyI)?'disabled':''}>${busyI?'กำลังเมานต์ ISO…':ico('<path d="M5 3l14 9-14 9z"/>')+'เริ่มติดตั้ง Windows'}</button></div>
-      ${iNote}
-      <p class="sub" style="margin-top:14px;font-size:12px">ข้อจำกัด: วิธีนี้รัน Windows Setup จากใน Windows ที่เปิดอยู่ จึงปรับพาร์ทิชันหรือฟอร์แมตดิสก์ทั้งลูกเองไม่ได้ ถ้าต้องการล้างดิสก์ทั้งลูกหรือเครื่องบูตไม่ขึ้น ยังต้องใช้แฟลชไดรฟ์</p>
-    </div>
-  </div>`;
+    </div>`;
 }
 $('#reinstall').addEventListener('change',e=>{ if(e.target.id==='driveSel') S.driveSel=e.target.value; renderReinstall(); });
 $('#reinstall').addEventListener('click',e=>{
   if(e.target.closest('#doBackup')){ if(!S.driveSel||S.backup.state==='running') return; S.backup={state:'running'}; renderReinstall(); send('backup|'+S.driveSel); return; }
   const fo=e.target.closest('[data-folder]'); if(fo){ send('openfolder|'+fo.dataset.folder); return; }
-  if(e.target.closest('#pickIso')){ send('pickiso'); return; }
-  if(e.target.closest('#isoAck')){ S.isoAck=!S.isoAck; renderReinstall(); return; }
-  if(e.target.closest('#startSetup')){ if(!S.iso.path||!S.isoAck||S.iso.state==='mounting') return; S.iso.state='mounting'; renderReinstall(); send('winsetup|GO'); return; }
 });
 
 /* ─────────── generic links ─────────── */
@@ -944,12 +918,6 @@ function onHost(m){
     else if(m.state==='done'){ S.backup={state:'done',n:m.n,path:m.path,size:m.size}; toast('สำรองไดรเวอร์เสร็จแล้ว','ok'); }
     else { S.backup={state:'fail',msg:m.msg}; toast('สำรองไดรเวอร์ไม่สำเร็จ','bad',m.msg); }
     renderReinstall(); break;
-  case 'iso':
-    if(m.state==='picked'){ S.iso={state:'picked',path:m.path}; }
-    else if(m.state==='mounting'){ S.iso.state='mounting'; }
-    else if(m.state==='started'){ S.iso.state='started'; S.iso.msg=m.msg||''; toast('เปิดตัวติดตั้ง Windows แล้ว','ok'); }
-    else if(m.state==='fail'){ S.iso.state='fail'; S.iso.msg=m.msg||''; toast('ติดตั้งจาก ISO ไม่สำเร็จ','bad',m.msg); }
-    renderReinstall(); break;
   case 'tool':{
     const b=$(`[data-tool="${m.key}"]`); if(b){ b.disabled=false; b.textContent='เรียกใช้'; }
     const r=$('#res-'+m.key); if(r){ r.textContent=m.ok?'✓ เสร็จแล้ว':'✕ ไม่สำเร็จ'; r.className='res '+(m.ok?'ok':'bad'); }
@@ -978,8 +946,6 @@ const Mock={
     if(cmd==='tool') reply({type:'tool',key:arg,ok:true,out:'OK'},900);
     if(cmd==='drives') reply({type:'drives',list:[{l:'C',label:'Windows',free:String(210*1073741824),sys:true},{l:'D',label:'Data',free:String(800*1073741824),sys:false}]},150);
     if(cmd==='backup'){ reply({type:'backup',state:'running'},50); reply({type:'backup',state:'done',n:34,path:arg+':\\DriverBackup\\DESKTOP-RIFLEX_20261201-1530',size:String(612*1048576)},2200); }
-    if(cmd==='pickiso') reply({type:'iso',state:'picked',path:'C:\\Users\\you\\Downloads\\Win11_24H2_Thai_x64.iso'},200);
-    if(cmd==='winsetup'){ reply({type:'iso',state:'mounting'},50); reply({type:'iso',state:'started',msg:'E:\\setup.exe'},1800); }
     if(cmd==='destruct') setTimeout(()=>document.body.innerHTML='',600);
   }
 };

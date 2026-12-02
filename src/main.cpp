@@ -21,7 +21,7 @@
 #include <wrl.h>
 #include <WebView2.h>
 #include <winhttp.h>
-#include <commdlg.h>
+#include <powrprof.h>
 
 #include <algorithm>
 #include <atomic>
@@ -40,7 +40,7 @@
 
 #pragma comment(lib, "wbemuuid.lib")
 #pragma comment(lib, "winhttp.lib")
-#pragma comment(lib, "comdlg32.lib")
+#pragma comment(lib, "powrprof.lib")
 #pragma comment(lib, "dwmapi.lib")
 #pragma comment(lib, "shlwapi.lib")
 #pragma comment(lib, "ole32.lib")
@@ -70,8 +70,6 @@ static std::atomic<bool>               g_scanning{false};
 static std::atomic<bool>               g_installing{false};
 static std::atomic<bool>               g_toolBusy{false};
 static std::atomic<bool>               g_backupBusy{false};
-static std::atomic<bool>               g_setupBusy{false};
-static std::wstring                    g_isoPath;   // only ever set by the native file dialog, never by the page
 
 // ───────────────────────────── string helpers ─────────────────────────────
 static std::wstring Trim(const std::wstring& s) {
@@ -661,15 +659,53 @@ static void InstallThread(std::vector<std::wstring> ids) {
     g_installing = false;
 }
 
+// ───────────────────────────── power plan (native, no PowerShell) ─────────────────────────────
+// Calls the Windows Power API (powrprof.dll) directly instead of shelling out to powercfg.
+static const GUID kGuidUltimatePerfTemplate = { 0xe9a42b02, 0xd5df, 0x448d, { 0xaa, 0x00, 0x03, 0xf1, 0x47, 0x49, 0xeb, 0x61 } };
+static const GUID kGuidBalanced             = { 0x381b4222, 0xf694, 0x41f0, { 0x96, 0x85, 0xff, 0x5b, 0xb2, 0x60, 0xdf, 0x2e } };
+
+// Returns the scheme's friendly name, or an empty string if it can't be read.
+static std::wstring PowerSchemeName(const GUID& g) {
+    wchar_t buf[256]; DWORD sz = sizeof(buf);
+    if (PowerReadFriendlyName(nullptr, &g, nullptr, nullptr, (UCHAR*)buf, &sz) == ERROR_SUCCESS) return buf;
+    return L"";
+}
+
+// Looks through every scheme already on the system for one that was duplicated from the
+// Ultimate Performance template, so clicking the button twice doesn't create duplicates.
+static bool FindExistingUltimateScheme(GUID& out) {
+    DWORD i = 0; DWORD sz = sizeof(GUID);
+    while (PowerEnumerate(nullptr, nullptr, nullptr, ACCESS_SCHEME, i, (UCHAR*)&out, &sz) == ERROR_SUCCESS) {
+        std::wstring name = PowerSchemeName(out);
+        if (name.find(L"Ultimate Performance") != std::wstring::npos) return true;
+        ++i; sz = sizeof(GUID);
+    }
+    return false;
+}
+
+static std::wstring SetPowerPlan(bool ultimate) {
+    if (!ultimate) {
+        GUID g = kGuidBalanced;
+        return PowerSetActiveScheme(nullptr, &g) == ERROR_SUCCESS ? L"Balanced: active" : L"เปลี่ยนแผนพลังงานไม่สำเร็จ";
+    }
+    GUID target{};
+    if (!FindExistingUltimateScheme(target)) {
+        GUID src = kGuidUltimatePerfTemplate;
+        GUID* dest = nullptr;
+        if (PowerDuplicateScheme(nullptr, &src, &dest) != ERROR_SUCCESS || !dest)
+            return L"เครื่องนี้ไม่รองรับ Ultimate Performance (บางรุ่น/บางเครื่องไม่มีแผนนี้)";
+        target = *dest;
+        LocalFree(dest);
+    }
+    return PowerSetActiveScheme(nullptr, &target) == ERROR_SUCCESS ? L"Ultimate Performance: active" : L"เปิดใช้งานไม่สำเร็จ";
+}
+
 // ───────────────────────────── tools (whitelisted) ─────────────────────────────
 static const std::map<std::wstring, std::wstring>& ToolScripts() {
     static const std::map<std::wstring, std::wstring> m = {
         { L"dns", L"ipconfig /flushdns | Out-String" },
         { L"restore", L"Enable-ComputerRestore -Drive \"$env:SystemDrive\\\" -ErrorAction SilentlyContinue; "
                       L"Checkpoint-Computer -Description 'RifleX Essentials' -RestorePointType MODIFY_SETTINGS; 'Restore point created'" },
-        { L"ultimate", L"$o = powercfg -duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61 | Out-String; "
-                       L"if($o -match '([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})'){ powercfg -setactive $matches[1]; 'Ultimate Performance: active' } else { $o }" },
-        { L"balanced", L"powercfg -setactive 381b4222-f694-41f0-9685-ff5bb260df2e; 'Balanced: active'" },
         { L"ext", L"Set-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name HideFileExt -Value 0 -Type DWord; 'File extensions are now visible'" },
         { L"hidden", L"Set-ItemProperty 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' -Name Hidden -Value 1 -Type DWord; 'Hidden files are now visible'" },
         { L"dark", L"$k='HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize'; "
@@ -688,6 +724,13 @@ static const std::map<std::wstring, std::wstring>& ToolScripts() {
 }
 
 static void ToolThread(std::wstring key) {
+    if (key == L"ultimate" || key == L"balanced") {
+        std::wstring msg = SetPowerPlan(key == L"ultimate");
+        bool ok = msg.find(L"ไม่สำเร็จ") == std::wstring::npos && msg.find(L"ไม่รองรับ") == std::wstring::npos;
+        PostJson(L"{\"type\":\"tool\",\"key\":" + Q(key) + L",\"ok\":" + (ok ? L"true" : L"false") + L",\"out\":" + Q(msg) + L"}");
+        g_toolBusy = false;
+        return;
+    }
     auto& m = ToolScripts();
     auto it = m.find(key);
     if (it == m.end()) { g_toolBusy = false; return; }
@@ -785,46 +828,6 @@ $sz = (Get-ChildItem -LiteralPath $dest -Recurse -File | Measure-Object Length -
     g_backupBusy = false;
 }
 
-// Native "open file" dialog so the path always comes from the user, not from page script.
-static void PickIso() {
-    wchar_t file[MAX_PATH * 2] = L"";
-    OPENFILENAMEW ofn{}; ofn.lStructSize = sizeof(ofn);
-    ofn.hwndOwner = g_hwnd;
-    ofn.lpstrFilter = L"Windows ISO (*.iso)\0*.iso\0\0";
-    ofn.lpstrFile = file; ofn.nMaxFile = (DWORD)(sizeof(file) / sizeof(file[0]));
-    ofn.lpstrTitle = L"เลือกไฟล์ ISO ของ Windows";
-    ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_HIDEREADONLY | OFN_EXPLORER;
-    if (GetOpenFileNameW(&ofn)) {
-        g_isoPath = file;
-        PostJson(L"{\"type\":\"iso\",\"state\":\"picked\",\"path\":" + Q(g_isoPath) + L"}");
-    }
-}
-
-// Mount the ISO as a virtual drive, sanity-check it really is Windows install media, then
-// start its setup.exe. Setup itself asks keep-files / keep-nothing; we never format anything.
-static void WinSetupThread(std::wstring iso) {
-    PostJson(L"{\"type\":\"iso\",\"state\":\"mounting\"}");
-    std::wstring script =
-        L"$ErrorActionPreference='Stop'\n$iso=" + PsLiteral(iso) + L"\n"
-        LR"PS(if($iso -notmatch '\.iso$' -or -not (Test-Path -LiteralPath $iso)){ throw 'ISO file not found' }
-$img = Mount-DiskImage -ImagePath $iso -PassThru
-$dl = ($img | Get-Volume).DriveLetter
-if(-not $dl){ Dismount-DiskImage -ImagePath $iso | Out-Null; throw 'ISO mounted but got no drive letter' }
-$root = "$($dl):\"
-$hasWim = (Test-Path "$($root)sources\install.wim") -or (Test-Path "$($root)sources\install.esd") -or (Test-Path "$($root)sources\install.swm")
-if(-not (Test-Path "$($root)setup.exe") -or -not $hasWim){ Dismount-DiskImage -ImagePath $iso | Out-Null; throw 'This ISO is not Windows install media (setup.exe / sources\install.* missing)' }
-Start-Process -FilePath "$($root)setup.exe" -WorkingDirectory $root
-'RXRESULT|' + $root + 'setup.exe')PS";
-    auto r = RunPowerShell(script);
-    std::wstring marker, line; std::wstringstream ss(r.out);
-    while (std::getline(ss, line)) { line = Trim(line); if (line.rfind(L"RXRESULT|", 0) == 0) marker = line; }
-    if (r.code == 0 && !marker.empty())
-        PostJson(L"{\"type\":\"iso\",\"state\":\"started\",\"msg\":" + Q(marker.substr(9)) + L"}");
-    else
-        PostJson(L"{\"type\":\"iso\",\"state\":\"fail\",\"msg\":" + Q(Tail(r.out, 3)) + L"}");
-    g_setupBusy = false;
-}
-
 // Only lets the page open the DriverBackup folder it just created.
 static void OpenBackupFolder(const std::wstring& path) {
     if (path.size() < 14 || path.size() > 260 || !iswalpha(path[0]) || path[1] != L':' || path[2] != L'\\') return;
@@ -835,16 +838,12 @@ static void OpenBackupFolder(const std::wstring& path) {
 }
 
 // ───────────────────────────── self-destruct ─────────────────────────────
-// Removes ONLY this app: the exe, its WebView2/data folder, its registry key and the
-// traces Windows keeps about this exe (Prefetch, MuiCache, Compatibility Assistant,
-// Recent shortcuts, launcher lines in PowerShell history). Installed programs and
-// tweaks the user applied stay as they are.
+// Removes ONLY this app: the exe, its WebView2/data folder and its registry key.
+// Installed programs and tweaks the user applied stay as they are, and this does
+// not touch anything Windows itself recorded about having run the exe.
 static void SelfDestruct() {
     wchar_t exeBuf[MAX_PATH]; GetModuleFileNameW(nullptr, exeBuf, MAX_PATH);
     std::wstring exe = exeBuf;
-    std::wstring exeName = PathFindFileNameW(exeBuf);
-    std::wstring stem = exeName.substr(0, exeName.find_last_of(L'.'));
-    std::wstring upperName = exeName; std::transform(upperName.begin(), upperName.end(), upperName.begin(), towupper);
     std::wstring data = DataRoot();
 
     wchar_t tmp[MAX_PATH]; GetTempPathW(MAX_PATH, tmp);
@@ -865,15 +864,6 @@ static void SelfDestruct() {
        << L"$dir=Split-Path -LiteralPath $exe\r\n"
        << L"if((Test-Path -LiteralPath $dir) -and -not (Get-ChildItem -LiteralPath $dir -Force)){ Remove-Item -LiteralPath $dir -Force }\r\n"
        << L"Remove-Item -Path 'HKCU:\\" << kRegKey << L"' -Recurse -Force\r\n"
-       << L"Get-ChildItem \"$env:WINDIR\\Prefetch\" -Filter " << PsLiteral(upperName + L"-*.pf") << L" | Remove-Item -Force\r\n"
-       << L"foreach($k in @('HKCU:\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache',"
-       << L"'HKCU:\\Software\\Microsoft\\Windows NT\\CurrentVersion\\AppCompatFlags\\Compatibility Assistant\\Store')){\r\n"
-       << L"  if(Test-Path $k){ (Get-Item $k).Property | Where-Object { $_.StartsWith($exe,[StringComparison]::OrdinalIgnoreCase) } | "
-       << L"ForEach-Object { Remove-ItemProperty -Path $k -Name $_ -Force } }\r\n"
-       << L"}\r\n"
-       << L"Get-ChildItem \"$env:APPDATA\\Microsoft\\Windows\\Recent\" -Filter " << PsLiteral(stem + L"*") << L" | Remove-Item -Force\r\n"
-       << L"$h=\"$env:APPDATA\\Microsoft\\Windows\\PowerShell\\PSReadLine\\ConsoleHost_history.txt\"\r\n"
-       << L"if(Test-Path $h){ $l=Get-Content $h | Where-Object { $_ -notmatch 'RifleXEssentials' }; Set-Content -Path $h -Value $l -Encoding UTF8 }\r\n"
        << L"Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force\r\n";
 
     std::string body = "\xEF\xBB\xBF" + ToUtf8(ps.str());
@@ -928,11 +918,6 @@ static void OnWebMessage(const std::wstring& msg) {
         wchar_t letter = arg.size() == 1 ? (wchar_t)towupper(arg[0]) : 0;
         bool expected = false;
         if (letter >= L'A' && letter <= L'Z' && g_backupBusy.compare_exchange_strong(expected, true)) std::thread(BackupThread, letter).detach();
-    } else if (cmd == L"pickiso") {
-        PostMessageW(g_hwnd, WM_APP + 4, 0, 0);   // open the dialog outside the WebView2 callback
-    } else if (cmd == L"winsetup") {
-        bool expected = false;
-        if (arg == L"GO" && !g_isoPath.empty() && g_setupBusy.compare_exchange_strong(expected, true)) std::thread(WinSetupThread, g_isoPath).detach();
     } else if (cmd == L"openfolder") {
         OpenBackupFolder(arg);
     } else if (cmd == L"launch") {
@@ -1050,9 +1035,6 @@ static LRESULT CALLBACK WndProc(HWND h, UINT m, WPARAM w, LPARAM l) {
     }
     case WM_APP_DESTRUCT:
         SelfDestruct();
-        return 0;
-    case WM_APP + 4:
-        PickIso();
         return 0;
     case WM_APP_UPDATE_RESTART:
         DestroyWindow(h);
